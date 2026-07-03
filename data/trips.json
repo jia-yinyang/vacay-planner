@@ -1,0 +1,632 @@
+{
+  "trips": [
+    {
+      "id": "affe434b-36f3-4da4-829d-cd366923a4a7",
+      "title": "test",
+      "destination": "test",
+      "startDate": "2026-06-16",
+      "endDate": "2026-06-19",
+      "coverColor": "#ec4899",
+      "days": [
+        {
+          "label": "Day 1",
+          "date": "2026-06-16",
+          "activities": [
+            {
+              "id": "71900f6c-6aef-46ae-8dc5-6842eb57e13f",
+              "category": "POI",
+              "title": "Zion National Park",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "Zion National Park",
+              "mapsLink": "https://www.google.com/maps/place/Zion+National+Park",
+              "sourceUrl": "https://www.google.com/maps/place/Zion+National+Park",
+              "notes": "",
+              "allTrailsData": null
+            },
+            {
+              "id": "c937fef9-17cc-4846-a693-f196fc32177f",
+              "category": "Trail",
+              "title": "Angels Landing Trail",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "Utah, US",
+              "mapsLink": "",
+              "sourceUrl": "https://www.alltrails.com/trail/us/utah/angels-landing-trail",
+              "notes": "",
+              "allTrailsData": {
+                "difficulty": "Moderate",
+                "distance": "5.0 mi",
+                "elevationGain": "1,500 ft",
+                "rating": "4.8",
+                "trailNotes": "Scraped via URL path fallback due to site security protection."
+              },
+              "alternates": [
+                {
+                  "title": "Test",
+                  "activityTitle": "Scenic overlook alternative",
+                  "address": "Zion East Entrance",
+                  "sourceUrl": "https://www.alltrails.com/trail/us/utah/observation-point-trail"
+                }
+              ]
+            },
+            {
+              "id": "4124f129-5841-42d6-9d4e-d35ab889605a",
+              "category": "POI",
+              "title": "Ferry Building",
+              "activityTitle": "Lunch and walking",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "https://www.google.com/maps/place/San+Francisco+Marriott+Marquis/@37.7749,-122.4194,15z/data=!3m1!5s0x80858087b475ef77:0xef822e58160071c0!4m9!3m8!1s0x8085808636673e71:0xebc2cf7c5bf2d655!5m2!4m1!1i2!8m2!3d37.7853366!4d-122.4044068!16s%2Fm%2F03c9s02?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": [
+                {
+                  "title": "Ghirardelli Square",
+                  "activityTitle": "Alternate chocolates",
+                  "address": "Fisherman's Wharf, SF",
+                  "sourceUrl": "https://www.google.com/maps/place/Ghirardelli+Square"
+                }
+              ]
+            },
+            {
+              "id": "4b50c63b-c432-4a63-878c-8e7554f052d0",
+              "category": "POI",
+              "title": "Google Maps Location",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "South Van Ness Avenue, San Francisco, CA 94102",
+              "mapsLink": "https://www.google.com/maps/@37.7749,-122.4194,15z",
+              "sourceUrl": "https://www.google.com/maps/@37.7749,-122.4194,15z",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "3dac4fad-359e-43b0-8d2a-2073ce91e0b8",
+              "category": "POI",
+              "title": "San Francisco Marriott https:",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "South Van Ness Avenue, San Francisco, CA 94102",
+              "mapsLink": "https://www.google.com/maps/place/San+Francisco+Marriott+https://www.google.com/maps/place/San+Francisco+Marriott+Marquis/@37.7749,-122.4194,15z/data=!3m1!5s0x80858087b475ef77:0xef822e58160071c0!4m9!3m8!1s0x8085808636673e71:0xebc2cf7c5bf2d655!5m2!4m1!1i2!8m2!3d37.7853366!4d-122.4044068!16s%2Fm%2F03c9s02?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "sourceUrl": "https://www.google.com/maps/place/San+Francisco+Marriott+https://www.google.com/maps/place/San+Francisco+Marriott+Marquis/@37.7749,-122.4194,15z/data=!3m1!5s0x80858087b475ef77:0xef822e58160071c0!4m9!3m8!1s0x8085808636673e71:0xebc2cf7c5bf2d655!5m2!4m1!1i2!8m2!3d37.7853366!4d-122.4044068!16s%2Fm%2F03c9s02?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "90659efa-0dd7-4021-947b-337b71189563",
+              "category": "POI",
+              "title": "Test Geocoded Activity",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "4101 South Van Ness Avenue, San Francisco, CA 94012",
+              "mapsLink": "https://www.google.com/maps/@37.7749,-122.4194,15z",
+              "sourceUrl": "https://www.google.com/maps/@37.7749,-122.4194,15z",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "e94fc7d5-4ae1-4dd0-85e2-d288b2e54f44",
+              "category": "Trail",
+              "title": "Angels Landing Trail",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "https://www.alltrails.com/trail/us/utah/angels-landing-trail",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "c27e638c-e3a7-43fc-911f-b7d9528fea70",
+              "category": "POI",
+              "title": "San Francisco Marriott Marquis",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "https://www.google.com/maps/place/San+Francisco+Marriott+Marquis/@37.7749,-122.4",
+              "sourceUrl": "https://www.google.com/maps/place/San+Francisco+Marriott+Marquis/@37.7749,-122.4",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            }
+          ]
+        },
+        {
+          "label": "Day 2",
+          "date": "2026-06-17",
+          "activities": []
+        },
+        {
+          "label": "Day 3",
+          "date": "2026-06-18",
+          "activities": []
+        },
+        {
+          "label": "Day 4",
+          "date": "2026-06-19",
+          "activities": []
+        }
+      ]
+    },
+    {
+      "id": "cbacbfde-4b0d-44f6-b957-dbdb2527dd0f",
+      "title": "hola",
+      "destination": "hola does",
+      "startDate": "2027-03-21",
+      "endDate": "2027-04-14",
+      "coverColor": "#14b8a6",
+      "days": [
+        {
+          "label": "Day 1",
+          "date": "2027-03-21",
+          "activities": [
+            {
+              "id": "296ec074-1638-42c0-a69f-13a388708e2d",
+              "category": "POI",
+              "title": "",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            }
+          ]
+        },
+        {
+          "label": "Day 2",
+          "date": "2027-03-22",
+          "activities": []
+        },
+        {
+          "label": "Day 3",
+          "date": "2027-03-23",
+          "activities": []
+        },
+        {
+          "label": "Day 4",
+          "date": "2027-03-24",
+          "activities": []
+        },
+        {
+          "label": "Day 5",
+          "date": "2027-03-25",
+          "activities": []
+        },
+        {
+          "label": "Day 6",
+          "date": "2027-03-26",
+          "activities": []
+        },
+        {
+          "label": "Day 7",
+          "date": "2027-03-27",
+          "activities": []
+        },
+        {
+          "label": "Day 8",
+          "date": "2027-03-28",
+          "activities": []
+        },
+        {
+          "label": "Day 9",
+          "date": "2027-03-29",
+          "activities": []
+        },
+        {
+          "label": "Day 10",
+          "date": "2027-03-30",
+          "activities": []
+        },
+        {
+          "label": "Day 11",
+          "date": "2027-03-31",
+          "activities": []
+        },
+        {
+          "label": "Day 12",
+          "date": "2027-04-01",
+          "activities": []
+        },
+        {
+          "label": "Day 13",
+          "date": "2027-04-02",
+          "activities": []
+        },
+        {
+          "label": "Day 14",
+          "date": "2027-04-03",
+          "activities": []
+        },
+        {
+          "label": "Day 15",
+          "date": "2027-04-04",
+          "activities": []
+        },
+        {
+          "label": "Day 16",
+          "date": "2027-04-05",
+          "activities": []
+        },
+        {
+          "label": "Day 17",
+          "date": "2027-04-06",
+          "activities": []
+        },
+        {
+          "label": "Day 18",
+          "date": "2027-04-07",
+          "activities": []
+        },
+        {
+          "label": "Day 19",
+          "date": "2027-04-08",
+          "activities": []
+        },
+        {
+          "label": "Day 20",
+          "date": "2027-04-09",
+          "activities": []
+        },
+        {
+          "label": "Day 21",
+          "date": "2027-04-10",
+          "activities": []
+        },
+        {
+          "label": "Day 22",
+          "date": "2027-04-11",
+          "activities": []
+        },
+        {
+          "label": "Day 23",
+          "date": "2027-04-12",
+          "activities": []
+        },
+        {
+          "label": "Day 24",
+          "date": "2027-04-13",
+          "activities": []
+        },
+        {
+          "label": "Day 25",
+          "date": "2027-04-14",
+          "activities": []
+        }
+      ]
+    },
+    {
+      "id": "adcb7960-3d74-4671-b942-b47499cec530",
+      "title": "d",
+      "destination": "d",
+      "startDate": "2026-06-15",
+      "endDate": "2026-07-11",
+      "coverColor": "#ef4444",
+      "days": [
+        {
+          "label": "Day 1",
+          "date": "2026-06-15",
+          "activities": [
+            {
+              "id": "e68e2867-d0e3-4b2c-a7f0-aea6c9cd6805",
+              "category": "Restaurant",
+              "title": "Mei Mei Asian Supermarket",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "3836 Castro Valley Blvd, Castro Valley, CA 94546",
+              "mapsLink": "https://www.google.com/maps/place/Mei+Mei+Asian+Supermarket/@37.6876936,-122.0917595,7983m/data=!3m1!1e3!4m6!3m5!1s0x808f93d8eec40853:0x292fad92a03d23a0!8m2!3d37.6940401!4d-122.0679716!16s%2Fg%2F11fsnmfqbj?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "sourceUrl": "https://www.google.com/maps/place/Mei+Mei+Asian+Supermarket/@37.6876936,-122.0917595,7983m/data=!3m1!1e3!4m6!3m5!1s0x808f93d8eec40853:0x292fad92a03d23a0!8m2!3d37.6940401!4d-122.0679716!16s%2Fg%2F11fsnmfqbj?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "notes": "Can go to one, if not open go to other",
+              "allTrailsData": null,
+              "alternates": [
+                {
+                  "title": "HL Peninsula Restaurant - Castro Valley",
+                  "activityTitle": "",
+                  "address": "3868 Castro Valley Blvd, Castro Valley, CA 94546",
+                  "sourceUrl": "https://www.google.com/maps/place/HL+Peninsula+Restaurant+-+Castro+Valley/@37.6943058,-122.0679331,419m/data=!3m1!1e3!4m6!3m5!1s0x808f934b353e75f1:0xe5d842e669bc14d1!8m2!3d37.6941473!4d-122.066929!16s%2Fg%2F11wfwkj1rr?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D"
+                }
+              ]
+            },
+            {
+              "id": "759b0699-0bf1-45d6-8b13-75e9ad882f53",
+              "category": "POI",
+              "title": "Mei Mei Asian Supermarket",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "hello",
+              "mapsLink": "https://www.google.com/maps/place/Mei+Mei+Asian+Supermarket/@37.6876936,-122.0917595,7983m/data=!3m1!1e3!4m6!3m5!1s0x808f93d8eec40853:0x292fad92a03d23a0!8m2!3d37.6940401!4d-122.0679716!16s%2Fg%2F11fsnmfqbj?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "sourceUrl": "https://www.google.com/maps/place/Mei+Mei+Asian+Supermarket/@37.6876936,-122.0917595,7983m/data=!3m1!1e3!4m6!3m5!1s0x808f93d8eec40853:0x292fad92a03d23a0!8m2!3d37.6940401!4d-122.0679716!16s%2Fg%2F11fsnmfqbj?entry=ttu&g_ep=EgoyMDI2MDYxMC4wIKXMDSoASAFQAw%3D%3D",
+              "notes": "ok",
+              "allTrailsData": null,
+              "alternates": [
+                {
+                  "title": "gds",
+                  "activityTitle": "gdf",
+                  "address": "gdf",
+                  "sourceUrl": ""
+                }
+              ]
+            },
+            {
+              "id": "a9078e12-ae97-4f77-abe1-ce96a8f697b6",
+              "category": "Trail",
+              "title": "Donner Canyon Middle Earth And Falls Loop",
+              "activityTitle": "",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "https://www.alltrails.com/trail/us/california/donner-canyon-middle-earth-and-falls-loop",
+              "notes": "",
+              "allTrailsData": {
+                "difficulty": "Moderate",
+                "rating": "4.3",
+                "distance": "3.5 Miles",
+                "elevationGain": "2000 ft"
+              },
+              "alternates": []
+            },
+            {
+              "id": "11b24636-a608-4231-88dc-05a1274caf23",
+              "category": "Misc",
+              "title": "Golden Gate Viewpoint",
+              "activityTitle": "Taking scenic photos",
+              "timeStart": "17:00",
+              "timeEnd": "18:00",
+              "address": "Golden Gate Bridge, San Francisco, CA",
+              "mapsLink": "https://www.google.com/maps/place/Golden+Gate+Bridge",
+              "sourceUrl": "https://www.google.com/maps/place/Golden+Gate+Bridge",
+              "notes": "Dress warmly, it gets windy",
+              "allTrailsData": null,
+              "alternates": []
+            }
+          ]
+        },
+        {
+          "label": "Day 2",
+          "date": "2026-06-16",
+          "activities": []
+        },
+        {
+          "label": "Day 3",
+          "date": "2026-06-17",
+          "activities": []
+        },
+        {
+          "label": "Day 4",
+          "date": "2026-06-18",
+          "activities": []
+        },
+        {
+          "label": "Day 5",
+          "date": "2026-06-19",
+          "activities": []
+        },
+        {
+          "label": "Day 6",
+          "date": "2026-06-20",
+          "activities": []
+        },
+        {
+          "label": "Day 7",
+          "date": "2026-06-21",
+          "activities": []
+        },
+        {
+          "label": "Day 8",
+          "date": "2026-06-22",
+          "activities": []
+        },
+        {
+          "label": "Day 9",
+          "date": "2026-06-23",
+          "activities": []
+        },
+        {
+          "label": "Day 10",
+          "date": "2026-06-24",
+          "activities": []
+        },
+        {
+          "label": "Day 11",
+          "date": "2026-06-25",
+          "activities": []
+        },
+        {
+          "label": "Day 12",
+          "date": "2026-06-26",
+          "activities": []
+        },
+        {
+          "label": "Day 13",
+          "date": "2026-06-27",
+          "activities": []
+        },
+        {
+          "label": "Day 14",
+          "date": "2026-06-28",
+          "activities": []
+        },
+        {
+          "label": "Day 15",
+          "date": "2026-06-29",
+          "activities": []
+        },
+        {
+          "label": "Day 16",
+          "date": "2026-06-30",
+          "activities": []
+        },
+        {
+          "label": "Day 17",
+          "date": "2026-07-01",
+          "activities": []
+        },
+        {
+          "label": "Day 18",
+          "date": "2026-07-02",
+          "activities": []
+        },
+        {
+          "label": "Day 19",
+          "date": "2026-07-03",
+          "activities": []
+        },
+        {
+          "label": "Day 20",
+          "date": "2026-07-04",
+          "activities": []
+        },
+        {
+          "label": "Day 21",
+          "date": "2026-07-05",
+          "activities": []
+        },
+        {
+          "label": "Day 22",
+          "date": "2026-07-06",
+          "activities": []
+        },
+        {
+          "label": "Day 23",
+          "date": "2026-07-07",
+          "activities": []
+        },
+        {
+          "label": "Day 24",
+          "date": "2026-07-08",
+          "activities": []
+        },
+        {
+          "label": "Day 25",
+          "date": "2026-07-09",
+          "activities": []
+        },
+        {
+          "label": "Day 26",
+          "date": "2026-07-10",
+          "activities": []
+        },
+        {
+          "label": "Day 27",
+          "date": "2026-07-11",
+          "activities": []
+        }
+      ]
+    },
+    {
+      "id": "e613a7ad-568c-4646-b969-db0e0738df67",
+      "title": "Seattle Summer 2026",
+      "destination": "Seattle WA",
+      "startDate": "2026-07-27",
+      "endDate": "2026-08-01",
+      "coverColor": "#14b8a6",
+      "days": [
+        {
+          "label": "Day 1",
+          "date": "2026-07-27",
+          "activities": [
+            {
+              "id": "be76f63c-00e1-4969-91a3-f87089fd5b43",
+              "category": "Misc",
+              "title": "Wake up",
+              "activityTitle": "",
+              "timeStart": "08:00",
+              "timeEnd": "",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "18bcb93b-7fbc-4118-bd89-7c39aadc11c8",
+              "category": "POI",
+              "title": "Silver Springs Sno-Park",
+              "activityTitle": "parking for park",
+              "timeStart": "",
+              "timeEnd": "",
+              "address": "Enumclaw, WA 98022",
+              "mapsLink": "https://www.google.com/maps/place/Silver+Springs+Sno-Park/@46.9765354,-121.5409821,1149m/data=!3m1!1e3!4m6!3m5!1s0x5490b7ca46e5403b:0x2b46271b32159dd7!8m2!3d46.978881!4d-121.5344967!16s%2Fg%2F11h07vrxjk!5m1!1e2?entry=tts&g_ep=EgoyMDI2MDYxMC4wIPu8ASoASAFQAw%3D%3D&skid=6b8e666c-5b1e-4ec0-82a0-609dc3486b6a",
+              "sourceUrl": "https://maps.app.goo.gl/grq9DqpqbX3M7RZVA",
+              "notes": "",
+              "allTrailsData": null,
+              "alternates": []
+            },
+            {
+              "id": "7630fdc7-2c56-4f45-af11-22ff0486fd96",
+              "category": "Trail",
+              "title": "Fourth Crossing Trail",
+              "activityTitle": "",
+              "timeStart": "11:00",
+              "timeEnd": "12:30",
+              "address": "",
+              "mapsLink": "",
+              "sourceUrl": "https://www.alltrails.com/explore/trail/us/washington/fourth-crossing-trail",
+              "notes": "We can hike lake loop if no time/trail closed",
+              "allTrailsData": {
+                "difficulty": "Moderate",
+                "rating": "4.6",
+                "distance": "0.6 mi",
+                "elevationGain": "229 ft"
+              },
+              "alternates": [
+                {
+                  "title": "Lake Loop",
+                  "activityTitle": "",
+                  "address": "",
+                  "sourceUrl": "https://www.alltrails.com/explore/trail/us/washington/tipsoo-lake-loop"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "label": "Day 2",
+          "date": "2026-07-28",
+          "activities": []
+        },
+        {
+          "label": "Day 3",
+          "date": "2026-07-29",
+          "activities": []
+        },
+        {
+          "label": "Day 4",
+          "date": "2026-07-30",
+          "activities": []
+        },
+        {
+          "label": "Day 5",
+          "date": "2026-07-31",
+          "activities": []
+        },
+        {
+          "label": "Day 6",
+          "date": "2026-08-01",
+          "activities": []
+        }
+      ]
+    }
+  ]
+}
