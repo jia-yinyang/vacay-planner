@@ -24,10 +24,12 @@ const COLLAB_COLORS = [
   "#f97316", // Orange
 ];
 
+const RECONNECT_DELAYS_MS = [2000, 5000, 10000];
+
 function getOrCreateLocalUser() {
   if (typeof window === "undefined") return null;
-  
-  let stored = localStorage.getItem("voyage_collab_user");
+
+  const stored = localStorage.getItem("voyage_collab_user");
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -39,7 +41,7 @@ function getOrCreateLocalUser() {
   const adj = ANONYMOUS_ADJECTIVES[Math.floor(Math.random() * ANONYMOUS_ADJECTIVES.length)];
   const noun = ANONYMOUS_NOUNS[Math.floor(Math.random() * ANONYMOUS_NOUNS.length)];
   const color = COLLAB_COLORS[Math.floor(Math.random() * COLLAB_COLORS.length)];
-  
+
   const user = {
     id: uuidv4(),
     name: `${adj} ${noun}`,
@@ -56,6 +58,16 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
   const socketRef = useRef(null);
   const presenceRef = useRef({ activeDay: 0, cursor: null });
   const lastCursorSentRef = useRef(0);
+  const onRemoteMutationRef = useRef(onRemoteMutation);
+  const collaboratorsCountRef = useRef(0);
+
+  useEffect(() => {
+    onRemoteMutationRef.current = onRemoteMutation;
+  }, [onRemoteMutation]);
+
+  useEffect(() => {
+    collaboratorsCountRef.current = collaborators.length;
+  }, [collaborators.length]);
 
   // Initialize local user on client load
   useEffect(() => {
@@ -68,11 +80,26 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
 
     let reconnectTimeout = null;
     let isMounted = true;
+    let failedAttempts = 0;
+
+    function clearReconnect() {
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = null;
+      }
+    }
 
     function connect() {
-      // Connect to WebSocket server on port 3801
+      if (!isMounted || document.hidden) return;
+      clearReconnect();
+
       const wsUrl = `ws://${window.location.hostname}:3801`;
-      const socket = new WebSocket(wsUrl);
+      let socket;
+      try {
+        socket = new WebSocket(wsUrl);
+      } catch {
+        return;
+      }
       socketRef.current = socket;
 
       socket.onopen = () => {
@@ -80,16 +107,15 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
           socket.close();
           return;
         }
-        console.log("[COLLAB] Connected to sync server");
-        
-        // Join the project room
+        failedAttempts = 0;
+
         const joinMsg = {
           type: "join",
           projectId,
           user: {
             ...localUser,
-            activeDay: presenceRef.current.activeDay
-          }
+            activeDay: presenceRef.current.activeDay,
+          },
         };
         socket.send(JSON.stringify(joinMsg));
       };
@@ -98,58 +124,77 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
         if (!isMounted) return;
         try {
           const message = JSON.parse(event.data);
-          
+
           if (message.type === "presence_list") {
-            const others = message.users.filter(u => u.id !== localUser.id);
+            const others = message.users.filter((u) => u.id !== localUser.id);
             setCollaborators(others);
           } else if (message.type === "mutation") {
-            if (onRemoteMutation) {
-              onRemoteMutation(message.data);
+            if (onRemoteMutationRef.current) {
+              onRemoteMutationRef.current(message.data);
             }
           }
-        } catch (err) {
-          console.error("[COLLAB] Error handling message:", err);
+        } catch {
+          // Ignore malformed messages
         }
       };
 
       socket.onclose = () => {
-        console.log("[COLLAB] Disconnected from server. Reconnecting in 2s...");
-        if (isMounted) {
-          reconnectTimeout = setTimeout(connect, 2000);
+        if (socketRef.current === socket) {
+          socketRef.current = null;
         }
+        if (!isMounted) return;
+
+        // Wait until tab is visible before retrying
+        if (document.hidden) return;
+
+        // Stop retrying after 3 consecutive failures so solo mode stays quiet
+        if (failedAttempts >= RECONNECT_DELAYS_MS.length) {
+          return;
+        }
+        const delay = RECONNECT_DELAYS_MS[failedAttempts];
+        failedAttempts += 1;
+        reconnectTimeout = setTimeout(connect, delay);
       };
 
-      socket.onerror = (err) => {
-        console.error("[COLLAB] WebSocket error:", err);
+      socket.onerror = () => {
+        // Handled cleanly by onclose backoff
       };
     }
 
+    const handleVisibilityChange = () => {
+      if (!isMounted) return;
+      if (!document.hidden && !socketRef.current && failedAttempts < RECONNECT_DELAYS_MS.length) {
+        connect();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     connect();
 
     return () => {
       isMounted = false;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearReconnect();
       if (socketRef.current) {
         socketRef.current.close();
-      }
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
+        socketRef.current = null;
       }
     };
-  }, [projectId, localUser, onRemoteMutation]);
+  }, [projectId, localUser]);
 
   // Broadcast presence updates
   const sendPresenceUpdate = useCallback((updates) => {
-    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN || !localUser) return;
-
     presenceRef.current = {
       ...presenceRef.current,
-      ...updates
+      ...updates,
     };
+
+    if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN || !localUser) return;
 
     const msg = {
       type: "presence",
       projectId,
-      presence: updates
+      presence: updates,
     };
 
     socketRef.current.send(JSON.stringify(msg));
@@ -162,23 +207,22 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
     const msg = {
       type: "mutation",
       projectId,
-      data: mutationData
+      data: mutationData,
     };
 
     socketRef.current.send(JSON.stringify(msg));
   }, [projectId]);
 
-  // Track local cursor coordinates
+  // Track local cursor coordinates only when collaborators are actually present
   useEffect(() => {
     if (!localUser) return;
 
     const handleMouseMove = (e) => {
+      if (collaboratorsCountRef.current === 0) return;
       const now = Date.now();
-      // Throttle mouse movements to 80ms
       if (now - lastCursorSentRef.current < 80) return;
       lastCursorSentRef.current = now;
 
-      // Calculate relative cursor percent
       const x = (e.clientX / window.innerWidth) * 100;
       const y = (e.clientY / window.innerHeight) * 100;
 
@@ -186,6 +230,7 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
     };
 
     const handleMouseLeave = () => {
+      if (collaboratorsCountRef.current === 0) return;
       sendPresenceUpdate({ cursor: null });
     };
 
@@ -202,6 +247,6 @@ export function useCollaborativeProject(projectId, onRemoteMutation) {
     collaborators,
     localUser,
     sendPresenceUpdate,
-    notifyMutation
+    notifyMutation,
   };
 }

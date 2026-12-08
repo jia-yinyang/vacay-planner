@@ -3,31 +3,19 @@
 import { useState, useEffect, useRef } from "react";
 import {
   X,
-  Hotel,
-  UtensilsCrossed,
-  MapPin,
-  TreePine,
   Link2,
   Loader2,
-  Compass,
+  Mountain,
+  GitBranch,
+  Plus,
+  StickyNote,
 } from "lucide-react";
 import { useToast } from "./Toast";
-
-const CATEGORIES = [
-  { key: "Hotel", icon: Hotel, label: "Hotel", emoji: "🛏️" },
-  { key: "Restaurant", icon: UtensilsCrossed, label: "Restaurant", emoji: "🍕" },
-  { key: "POI", icon: MapPin, label: "POI", emoji: "📍" },
-  { key: "Trail", icon: TreePine, label: "Trail", emoji: "🥾" },
-  { key: "Misc", icon: Compass, label: "Misc", emoji: "✨" },
-];
-
-const CATEGORY_COLORS = {
-  Hotel: { bg: "bg-pill-hotel", text: "text-pill-hotel-text", border: "border-pill-hotel-border" },
-  Restaurant: { bg: "bg-pill-restaurant", text: "text-pill-restaurant-text", border: "border-pill-restaurant-border" },
-  POI: { bg: "bg-pill-poi", text: "text-pill-poi-text", border: "border-pill-poi-border" },
-  Trail: { bg: "bg-pill-trail", text: "text-pill-trail-text", border: "border-pill-trail-border" },
-  Misc: { bg: "bg-pill-misc", text: "text-pill-misc-text", border: "border-pill-misc-border" },
-};
+import {
+  CATEGORY_LIST,
+  getCategoryStyle,
+  sanitizeActivityTitle,
+} from "../lib/categories";
 
 const emptyForm = {
   category: "POI",
@@ -43,19 +31,38 @@ const emptyForm = {
   alternates: [],
 };
 
-export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivity }) {
+export default function ActivityModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  editingActivity,
+}) {
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
   const [linkLoading, setLinkLoading] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
   const urlRef = useRef(null);
 
   useEffect(() => {
     if (editingActivity) {
       setForm({ ...emptyForm, ...editingActivity });
+      setShowNotes(
+        Boolean(editingActivity.notes && editingActivity.notes.trim())
+      );
     } else {
       setForm(emptyForm);
+      setShowNotes(false);
     }
   }, [editingActivity, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -82,12 +89,12 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
       const data = await res.json();
 
       if (data.error) {
-        toast(`Couldn't parse link: ${data.error}`, "error");
+        toast(`Could not parse link: ${data.error}`, "error");
         return;
       }
 
       const updates = {};
-      if (data.title) updates.title = data.title;
+      if (data.title) updates.title = sanitizeActivityTitle(data.title);
       updates.address = data.address || "";
       if (data.mapsLink) updates.mapsLink = data.mapsLink;
 
@@ -98,8 +105,8 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
 
       updates.sourceUrl = url;
       setForm((f) => ({ ...f, ...updates }));
-      toast("Link parsed successfully!", "success");
-    } catch (err) {
+      toast("Link parsed", "success");
+    } catch {
       toast("Failed to parse link", "error");
     } finally {
       setLinkLoading(false);
@@ -108,138 +115,179 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(form);
+    onSubmit({
+      ...form,
+      title: sanitizeActivityTitle(form.title),
+    });
     onClose();
   };
 
-  const colors = CATEGORY_COLORS[form.category] || CATEGORY_COLORS.POI;
+  const inputClass =
+    "w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm placeholder:text-muted/60 focus:outline-none focus:border-border-strong transition-colors";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-end animate-fade-in">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      />
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-end animate-fade-in"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="activity-modal-title"
+    >
+      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
 
-      {/* Slide-over drawer */}
-      <div
-        className="relative h-full w-full max-w-lg bg-surface border-l border-border shadow-2xl
-          overflow-y-auto animate-slide-right"
-      >
+      <div className="relative h-full w-full max-w-md bg-surface border-l border-border overflow-y-auto animate-slide-right">
         <div className="p-6">
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-foreground">
+          <div className="flex items-center justify-between pb-4 mb-4 border-b border-border">
+            <h2
+              id="activity-modal-title"
+              className="font-display text-xl font-medium text-foreground"
+            >
               {editingActivity ? "Edit Activity" : "Add Activity"}
             </h2>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+              aria-label="Close modal"
+              className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Category Selector */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-2">
-                Category
-              </label>
-              <div className="flex gap-2">
-                {CATEGORIES.map((cat) => {
-                  const isActive = form.category === cat.key;
-                  const catColor = CATEGORY_COLORS[cat.key];
-                  return (
-                    <button
-                      key={cat.key}
-                      type="button"
-                      onClick={() => update("category", cat.key)}
-                      className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium
-                        border transition-all duration-200 ${
-                          isActive
-                            ? `${catColor.bg} ${catColor.text} ${catColor.border}`
-                            : "bg-surface-hover text-muted border-border hover:border-accent/30"
-                        }`}
-                    >
-                      <span>{cat.emoji}</span>
-                      <span>{cat.label}</span>
-                    </button>
-                  );
-                })}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Compact Header Block: Category + Paste a Link */}
+            <div className="p-4 rounded-lg bg-background border border-border space-y-3">
+              <div>
+                <span className="block text-xs font-medium text-muted mb-2">
+                  Category
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORY_LIST.map((cat) => {
+                    const isActive = form.category === cat.key;
+                    const catStyle = getCategoryStyle(cat.key);
+                    const CatIcon = cat.icon;
+                    return (
+                      <button
+                        key={cat.key}
+                        type="button"
+                        onClick={() => update("category", cat.key)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium
+                          border transition-colors cursor-pointer ${
+                            isActive
+                              ? catStyle.activePill
+                              : "bg-surface text-muted border-border hover:text-foreground hover:border-border-strong"
+                          }`}
+                      >
+                        <CatIcon size={13} className="shrink-0" />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="activity-url"
+                  className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1"
+                >
+                  <Link2 size={12} />
+                  <span>Paste a Link</span>
+                  <span className="text-[11px] text-muted/60">
+                    (AllTrails or Google Maps)
+                  </span>
+                </label>
+                <div className="relative">
+                  <input
+                    ref={urlRef}
+                    type="url"
+                    id="activity-url"
+                    placeholder="https://maps.google.com/... or alltrails.com/..."
+                    value={form.sourceUrl}
+                    onChange={(e) => update("sourceUrl", e.target.value)}
+                    onBlur={(e) => handleUrlParse(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleUrlParse(e.target.value);
+                      }
+                    }}
+                    className={`${inputClass} pr-9`}
+                  />
+                  {linkLoading && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <Loader2
+                        size={15}
+                        className="animate-spin text-accent-text"
+                      />
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* Smart URL Field */}
-            <div>
-              <label className="flex items-center gap-1.5 text-sm font-medium text-muted mb-1.5">
-                <Link2 size={14} />
-                Paste a Link
-                <span className="text-xs opacity-50">(AllTrails or Google Maps)</span>
-              </label>
-              <div className="relative">
+            {/* Title & Address side-by-side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="activity-title"
+                  className="block text-xs font-medium text-muted mb-1"
+                >
+                  Title
+                </label>
                 <input
-                  ref={urlRef}
-                  type="url"
-                  id="activity-url"
-                  value={form.sourceUrl}
-                  onChange={(e) => update("sourceUrl", e.target.value)}
-                  onBlur={(e) => handleUrlParse(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      handleUrlParse(e.target.value);
-                    }
-                  }}
-                  className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-background border border-border text-foreground
-                    focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30
-                    transition-all text-sm"
+                  type="text"
+                  id="activity-title"
+                  placeholder="Zion National Park"
+                  value={form.title}
+                  onChange={(e) => update("title", e.target.value)}
+                  className={inputClass}
                 />
-                {linkLoading && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <Loader2 size={16} className="animate-spin text-accent" />
-                  </div>
-                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="activity-address"
+                  className="block text-xs font-medium text-muted mb-1"
+                >
+                  Address
+                </label>
+                <input
+                  type="text"
+                  id="activity-address"
+                  placeholder="Street, city, or landmark"
+                  value={form.address}
+                  onChange={(e) => update("address", e.target.value)}
+                  className={inputClass}
+                />
               </div>
             </div>
 
-            {/* Title */}
+            {/* Activity Description */}
             <div>
-              <label className="block text-sm font-medium text-muted mb-1.5">
-                Title
-              </label>
-              <input
-                type="text"
-                id="activity-title"
-                value={form.title}
-                onChange={(e) => update("title", e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                  focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30
-                  transition-all"
-              />
-            </div>
-
-            {/* Activity Title */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-1.5">
+              <label
+                htmlFor="activity-description"
+                className="block text-xs font-medium text-muted mb-1"
+              >
                 Activity Description
               </label>
               <input
                 type="text"
                 id="activity-description"
+                placeholder="Lunch and walking"
                 value={form.activityTitle}
                 onChange={(e) => update("activityTitle", e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                  focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30
-                  transition-all"
+                className={inputClass}
               />
             </div>
 
             {/* Time range */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-muted mb-1.5">
+                <label
+                  htmlFor="activity-time-start"
+                  className="block text-xs font-medium text-muted mb-1"
+                >
                   Start Time
                 </label>
                 <input
@@ -247,13 +295,14 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                   id="activity-time-start"
                   value={form.timeStart}
                   onChange={(e) => update("timeStart", e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                    focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-all
-                    [color-scheme:dark]"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-muted mb-1.5">
+                <label
+                  htmlFor="activity-time-end"
+                  className="block text-xs font-medium text-muted mb-1"
+                >
                   End Time
                 </label>
                 <input
@@ -261,38 +310,24 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                   id="activity-time-end"
                   value={form.timeEnd}
                   onChange={(e) => update("timeEnd", e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                    focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30 transition-all
-                    [color-scheme:dark]"
+                  className={inputClass}
                 />
               </div>
             </div>
 
-            {/* Address */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-1.5">
-                Address
-              </label>
-              <input
-                type="text"
-                id="activity-address"
-                value={form.address}
-                onChange={(e) => update("address", e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                  focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30
-                  transition-all"
-              />
-            </div>
-
             {/* Trail-specific fields */}
             {form.category === "Trail" && (
-              <div className="p-4 rounded-xl bg-pill-trail/30 border border-pill-trail-border space-y-3 animate-fade-in">
-                <h4 className="text-sm font-semibold text-emerald-400">
-                  🥾 Trail Details
+              <div className="p-4 rounded-lg bg-[#6ca67c]/[0.06] border border-[#6ca67c]/25 space-y-3 animate-fade-in">
+                <h4 className="text-xs font-semibold text-[#8ec49d] flex items-center gap-2">
+                  <Mountain size={13} />
+                  <span>Trail Details</span>
                 </h4>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs text-emerald-300 font-medium mb-1">
+                    <label
+                      htmlFor="trail-difficulty"
+                      className="block text-[11px] text-[#8ec49d]/85 font-medium mb-1"
+                    >
                       Difficulty
                     </label>
                     <select
@@ -304,8 +339,7 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           difficulty: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm
-                        focus:outline-none focus:border-accent"
+                      className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                     >
                       <option value="">Select...</option>
                       <option>Easy</option>
@@ -314,7 +348,10 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs text-emerald-300 font-medium mb-1">
+                    <label
+                      htmlFor="trail-rating"
+                      className="block text-[11px] text-[#8ec49d]/85 font-medium mb-1"
+                    >
                       Rating
                     </label>
                     <input
@@ -327,12 +364,14 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           rating: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm
-                        focus:outline-none focus:border-accent"
+                      className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-emerald-300 font-medium mb-1">
+                    <label
+                      htmlFor="trail-distance"
+                      className="block text-[11px] text-[#8ec49d]/85 font-medium mb-1"
+                    >
                       Distance
                     </label>
                     <input
@@ -345,12 +384,14 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           distance: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm
-                        focus:outline-none focus:border-accent"
+                      className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-emerald-300 font-medium mb-1">
+                    <label
+                      htmlFor="trail-elevation"
+                      className="block text-[11px] text-[#8ec49d]/85 font-medium mb-1"
+                    >
                       Elevation Gain
                     </label>
                     <input
@@ -363,13 +404,15 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           elevationGain: e.target.value,
                         })
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm
-                        focus:outline-none focus:border-accent"
+                      className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs text-emerald-300 font-medium mb-1">
+                  <label
+                    htmlFor="trail-notes"
+                    className="block text-[11px] text-[#8ec49d]/85 font-medium mb-1"
+                  >
                     Trail Notes
                   </label>
                   <textarea
@@ -382,8 +425,7 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                       })
                     }
                     rows={2}
-                    className="w-full px-3 py-2 rounded-lg bg-background border border-border text-foreground text-sm
-                      focus:outline-none focus:border-accent resize-none"
+                    className="w-full px-3 py-2 rounded-md bg-background border border-border text-foreground text-xs focus:outline-none focus:border-border-strong resize-none"
                   />
                 </div>
               </div>
@@ -392,8 +434,9 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
             {/* Alternates Section */}
             <div className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                  <span>🔄 Alternate Options</span>
+                <h4 className="text-xs font-semibold text-foreground flex items-center gap-2">
+                  <GitBranch size={13} className="text-muted" />
+                  <span>Alternate Options</span>
                 </h4>
                 <button
                   type="button"
@@ -401,17 +444,26 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                     const currentAlternates = form.alternates || [];
                     update("alternates", [
                       ...currentAlternates,
-                      { title: "", activityTitle: "", address: "", sourceUrl: "" },
+                      {
+                        title: "",
+                        activityTitle: "",
+                        address: "",
+                        sourceUrl: "",
+                      },
                     ]);
                   }}
-                  className="text-xs text-accent hover:text-accent-hover font-medium flex items-center gap-1 cursor-pointer"
+                  className="text-xs text-accent-text hover:text-foreground font-medium flex items-center gap-1 cursor-pointer transition-colors"
                 >
-                  + Add Option
+                  <Plus size={12} />
+                  <span>Add Option</span>
                 </button>
               </div>
 
               {(form.alternates || []).map((alt, idx) => (
-                <div key={idx} className="p-3.5 rounded-xl bg-surface-hover border border-border relative space-y-3 animate-fade-in">
+                <div
+                  key={idx}
+                  className="p-3 rounded-lg bg-background border border-border relative space-y-3 animate-fade-in"
+                >
                   <button
                     type="button"
                     onClick={() => {
@@ -419,13 +471,14 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                       list.splice(idx, 1);
                       update("alternates", list);
                     }}
-                    className="absolute right-3 top-3 text-muted hover:text-red-400 transition-colors cursor-pointer"
+                    className="absolute right-2 top-2 p-1 text-muted hover:text-[#d995a3] transition-colors cursor-pointer"
                     title="Remove Alternate"
+                    aria-label="Remove alternate option"
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 pr-6">
                     <div>
                       <label className="block text-[11px] font-medium text-muted mb-1">
                         Title
@@ -438,7 +491,7 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           list[idx] = { ...list[idx], title: e.target.value };
                           update("alternates", list);
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:border-accent"
+                        className="w-full px-2.5 py-1.5 rounded-md bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                       />
                     </div>
 
@@ -451,10 +504,13 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                         value={alt.activityTitle}
                         onChange={(e) => {
                           const list = [...form.alternates];
-                          list[idx] = { ...list[idx], activityTitle: e.target.value };
+                          list[idx] = {
+                            ...list[idx],
+                            activityTitle: e.target.value,
+                          };
                           update("alternates", list);
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:border-accent"
+                        className="w-full px-2.5 py-1.5 rounded-md bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                       />
                     </div>
                   </div>
@@ -472,7 +528,7 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                           list[idx] = { ...list[idx], address: e.target.value };
                           update("alternates", list);
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:border-accent"
+                        className="w-full px-2.5 py-1.5 rounded-md bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                       />
                     </div>
 
@@ -485,10 +541,13 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
                         value={alt.sourceUrl}
                         onChange={(e) => {
                           const list = [...form.alternates];
-                          list[idx] = { ...list[idx], sourceUrl: e.target.value };
+                          list[idx] = {
+                            ...list[idx],
+                            sourceUrl: e.target.value,
+                          };
                           update("alternates", list);
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-background border border-border text-foreground text-xs focus:outline-none focus:border-accent"
+                        className="w-full px-2.5 py-1.5 rounded-md bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-border-strong"
                       />
                     </div>
                   </div>
@@ -496,37 +555,64 @@ export default function ActivityModal({ isOpen, onClose, onSubmit, editingActivi
               ))}
             </div>
 
-            {/* Notes */}
-            <div>
-              <label className="block text-sm font-medium text-muted mb-1.5">
-                Notes
-              </label>
-              <textarea
-                id="activity-notes"
-                value={form.notes}
-                onChange={(e) => update("notes", e.target.value)}
-                rows={3}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-background border border-border text-foreground
-                  focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/30
-                  transition-all resize-none"
-              />
+            {/* Collapsible Notes */}
+            <div className="border-t border-border pt-4">
+              {!showNotes ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNotes(true)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <StickyNote size={13} />
+                  <span>+ Add notes</span>
+                </button>
+              ) : (
+                <div className="animate-fade-in">
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="activity-notes"
+                      className="text-xs font-medium text-muted flex items-center gap-1.5"
+                    >
+                      <StickyNote size={12} />
+                      <span>Notes</span>
+                    </label>
+                    {!form.notes.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => setShowNotes(false)}
+                        className="text-[11px] text-muted hover:text-foreground cursor-pointer"
+                      >
+                        Hide
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    id="activity-notes"
+                    value={form.notes}
+                    onChange={(e) => update("notes", e.target.value)}
+                    rows={3}
+                    placeholder="Booking confirmation, tips, or reminders..."
+                    className={`${inputClass} resize-none`}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Submit */}
-            <div className="flex gap-3 pt-2">
+            <div className="flex gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 py-2.5 rounded-xl font-medium text-muted border border-border
-                  hover:bg-surface-hover transition-colors"
+                className="flex-1 py-2 rounded-lg text-xs font-medium text-muted border border-border
+                  hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 id="save-activity-btn"
-                className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-accent hover:bg-accent-hover
-                  transition-all hover:shadow-[0_4px_20px_rgba(99,102,241,0.3)]"
+                className="flex-1 py-2 rounded-lg text-xs font-semibold text-[#0e0e0d] bg-accent hover:bg-accent-hover
+                  active:scale-[0.99] transition-colors cursor-pointer"
               >
                 {editingActivity ? "Save Changes" : "Add Activity"}
               </button>

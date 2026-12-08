@@ -1,8 +1,50 @@
 import { NextResponse } from "next/server";
 import * as cheerio from "cheerio";
 
+export const dynamic = "force-dynamic";
+
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+
+async function readResponseTextCapped(res, maxBytes = 512 * 1024) {
+  if (!res.body || typeof res.body.getReader !== "function") {
+    const text = await res.text();
+    return text.slice(0, maxBytes);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: false });
+  const chunks = [];
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const remaining = maxBytes - total;
+      const slice = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+      chunks.push(decoder.decode(slice, { stream: true }));
+      total += slice.byteLength;
+      if (total >= maxBytes) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+    chunks.push(decoder.decode());
+    return chunks.join("");
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function sanitizeTitle(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  return raw
+    .replace(/\s+https?:\/\/\S*/gi, "")
+    .replace(/\s+https?:?$/gi, "")
+    .replace(/\s+www\.\S*/gi, "")
+    .replace(/\s*[-–|]\s*(Google Maps|AllTrails)\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function parseAllTrailsUrl(url) {
   const result = {
@@ -45,9 +87,10 @@ async function parseGoogleMaps(url) {
         "Accept-Language": "en-US,en;q=0.9",
       },
       redirect: "follow",
+      signal: AbortSignal.timeout(8000),
     });
     finalUrl = res.url;
-    html = await res.text();
+    html = await readResponseTextCapped(res);
   } catch (fetchErr) {
     // Continue parsing with finalUrl in case fetch itself is blocked
   }
@@ -85,7 +128,7 @@ async function parseGoogleMaps(url) {
 
     return {
       type: "maps",
-      title: title,
+      title: sanitizeTitle(title),
       address: "",
       mapsLink: finalUrl,
     };
@@ -97,7 +140,7 @@ async function parseGoogleMaps(url) {
     }
     return {
       type: "maps",
-      title: fallbackTitle,
+      title: sanitizeTitle(fallbackTitle),
       address: "",
       mapsLink: finalUrl,
     };
@@ -109,11 +152,12 @@ async function parseGenericUrl(url) {
     const res = await fetch(url, {
       headers: { "User-Agent": BROWSER_UA },
       redirect: "follow",
+      signal: AbortSignal.timeout(8000),
     });
-    const html = await res.text();
+    const html = await readResponseTextCapped(res);
     const $ = cheerio.load(html);
 
-    const title = $("title").text().trim();
+    const title = sanitizeTitle($("title").text().trim());
     const description = $('meta[name="description"]').attr("content") || "";
 
     return {

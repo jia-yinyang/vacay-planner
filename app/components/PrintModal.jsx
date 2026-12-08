@@ -1,110 +1,129 @@
 "use client";
 
-import { useState } from "react";
-import { X, Printer, Layout, Table, Type } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, Printer, Layout, Table, Type, Link2, FileDown } from "lucide-react";
 
-export default function PrintModal({ isOpen, onClose, onPrintConfirm, onExportDocx }) {
+export default function PrintModal({
+  isOpen,
+  onClose,
+  onPrintConfirm,
+  onExportDocx,
+}) {
   const [layout, setLayout] = useState("regular");
   const [textSize, setTextSize] = useState("medium");
-  const [hideLinks, setHideLinks] = useState(false);
+  const [includeLinks, setIncludeLinks] = useState(true);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onPrintConfirm(layout, textSize, hideLinks);
+    onPrintConfirm(layout, textSize, !includeLinks);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center animate-fade-in p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="print-modal-title"
+    >
+      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
 
-      {/* Modal Box */}
-      <div
-        className="relative w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl
-          overflow-hidden animate-scale-in"
-      >
+      <div className="relative w-full max-w-md bg-surface border border-border rounded-lg shadow-xl overflow-hidden animate-scale-in">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Printer size={18} className="text-accent" />
-            Print Configuration
+          <h2
+            id="print-modal-title"
+            className="font-display text-lg font-medium text-foreground flex items-center gap-2"
+          >
+            <Printer size={16} className="text-accent-text" />
+            <span>Print & Export</span>
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+            aria-label="Close modal"
+            className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Layout Style Option */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-muted flex items-center gap-1.5">
-              <Layout size={14} />
-              Layout Style
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted flex items-center gap-1.5">
+              <Layout size={13} />
+              <span>Layout Style</span>
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setLayout("regular")}
-                className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-sm font-medium
-                  transition-all duration-200 cursor-pointer ${
+                className={`flex flex-col items-center gap-2 p-4 rounded-lg border text-xs font-medium
+                  transition-colors cursor-pointer ${
                     layout === "regular"
-                      ? "bg-accent/15 border-accent text-accent shadow-[0_4px_12px_rgba(59,130,246,0.15)]"
-                      : "bg-surface-hover text-muted border-border hover:border-accent/30"
+                      ? "bg-accent/15 border-accent text-accent-text"
+                      : "bg-background text-muted border-border hover:text-foreground hover:border-border-strong"
                   }`}
               >
-                <Layout size={20} />
+                <Layout size={18} />
                 <span>Regular View</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setLayout("table")}
-                className={`flex flex-col items-center gap-2 p-4 rounded-xl border text-sm font-medium
-                  transition-all duration-200 cursor-pointer ${
+                className={`flex flex-col items-center gap-2 p-4 rounded-lg border text-xs font-medium
+                  transition-colors cursor-pointer ${
                     layout === "table"
-                      ? "bg-accent/15 border-accent text-accent shadow-[0_4px_12px_rgba(59,130,246,0.15)]"
-                      : "bg-surface-hover text-muted border-border hover:border-accent/30"
+                      ? "bg-accent/15 border-accent text-accent-text"
+                      : "bg-background text-muted border-border hover:text-foreground hover:border-border-strong"
                   }`}
               >
-                <Table size={20} />
+                <Table size={18} />
                 <span>Table View</span>
               </button>
             </div>
-            <p className="text-[11px] text-muted opacity-80">
+            <p className="text-[11px] text-muted">
               {layout === "regular"
-                ? "Keeps the timeline design with flexible cards and colored icons."
-                : "Formats the itinerary into a clean, space-saving table matrix ideal for printing."}
+                ? "Keeps the timeline structure with activity cards."
+                : "Formats the itinerary into a structured table for printing."}
             </p>
-
-            {layout === "table" && (
-              <div className="flex items-center gap-2 mt-2 bg-surface-hover/50 p-2.5 rounded-xl border border-border/35">
-                <input
-                  type="checkbox"
-                  id="hide-links"
-                  checked={hideLinks}
-                  onChange={(e) => setHideLinks(e.target.checked)}
-                  className="rounded border-border text-accent focus:ring-accent w-4 h-4 cursor-pointer"
-                />
-                <label htmlFor="hide-links" className="text-xs text-muted cursor-pointer font-semibold select-none">
-                  Remove links from table to reduce clutter
-                </label>
-              </div>
-            )}
           </div>
 
+          {/* Include Links Toggle */}
+          <label
+            htmlFor="include-links-toggle"
+            className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-background border border-border cursor-pointer select-none"
+          >
+            <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+              <Link2 size={14} className="text-muted" />
+              <span>Include links</span>
+            </div>
+            <input
+              type="checkbox"
+              id="include-links-toggle"
+              checked={includeLinks}
+              onChange={(e) => setIncludeLinks(e.target.checked)}
+              className="rounded border-border w-4 h-4 cursor-pointer"
+            />
+          </label>
+
           {/* Text Size Selector */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-muted flex items-center gap-1.5">
-              <Type size={14} />
-              Printed Text Size
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted flex items-center gap-1.5">
+              <Type size={13} />
+              <span>Printed Text Size</span>
             </label>
             <div className="flex gap-2">
               {["small", "medium", "large"].map((size) => {
@@ -114,11 +133,11 @@ export default function PrintModal({ isOpen, onClose, onPrintConfirm, onExportDo
                     key={size}
                     type="button"
                     onClick={() => setTextSize(size)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold border capitalize
-                      transition-all duration-200 cursor-pointer ${
+                    className={`flex-1 py-2 rounded-lg text-xs font-medium border capitalize
+                      transition-colors cursor-pointer ${
                         isActive
-                          ? "bg-accent text-white border-accent shadow-[0_4px_12px_rgba(59,130,246,0.2)]"
-                          : "bg-surface-hover text-muted border-border hover:border-accent/30"
+                          ? "bg-accent text-[#0e0e0d] font-semibold border-accent"
+                          : "bg-background text-muted border-border hover:text-foreground hover:border-border-strong"
                       }`}
                   >
                     {size}
@@ -126,38 +145,40 @@ export default function PrintModal({ isOpen, onClose, onPrintConfirm, onExportDo
                 );
               })}
             </div>
-            <p className="text-[11px] text-muted opacity-80">
-              Adjusts the document scaling. Choose Small to fit more activities on a single sheet of paper.
+            <p className="text-[11px] text-muted">
+              Adjusts print scaling. Choose Small to fit more stops per page.
             </p>
           </div>
 
           {/* Actions */}
-          <div className="space-y-2 pt-2 border-t border-border">
+          <div className="space-y-2 pt-3 border-t border-border">
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-accent hover:bg-accent-hover
-                  transition-all hover:shadow-[0_4px_20px_rgba(59,130,246,0.3)] cursor-pointer text-sm"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg font-semibold text-[#0e0e0d]
+                  bg-accent hover:bg-accent-hover active:scale-[0.99] transition-colors cursor-pointer text-xs"
               >
-                Print Itinerary
+                <Printer size={14} />
+                <span>Print Itinerary</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  onExportDocx?.(layout, hideLinks);
+                  onExportDocx?.(layout, !includeLinks);
                   onClose();
                 }}
-                className="flex-1 py-2.5 rounded-xl font-semibold text-white bg-slate-600 hover:bg-slate-700
-                  transition-all hover:shadow-[0_4px_20px_rgba(71,85,105,0.3)] cursor-pointer text-sm"
+                className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg font-semibold text-foreground
+                  bg-surface-hover hover:bg-background border border-border-strong transition-colors cursor-pointer text-xs"
               >
-                Export as DOCX
+                <FileDown size={14} />
+                <span>Export as DOCX</span>
               </button>
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 rounded-xl font-medium text-muted border border-border
-                hover:bg-surface-hover transition-colors cursor-pointer text-sm"
+              className="w-full py-2 rounded-lg font-medium text-muted border border-border
+                hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer text-xs"
             >
               Cancel
             </button>

@@ -3,6 +3,7 @@ import path from "path";
 import { v4 as uuidv4 } from "uuid";
 
 const DATA_PATH = path.join(process.cwd(), "data", "trips.json");
+const VALID_CATEGORIES = new Set(["Hotel", "Restaurant", "POI", "Trail", "Misc"]);
 
 function ensureDataDir() {
   const dir = path.dirname(DATA_PATH);
@@ -25,34 +26,14 @@ function writeData(data) {
   fs.writeFileSync(DATA_PATH, JSON.stringify(data, null, 2));
 }
 
-// ─── Trip CRUD ───────────────────────────────────────────────
-
-export function getTrips() {
-  const data = readData();
-  return data.trips.map((t) => ({
-    id: t.id,
-    title: t.title,
-    destination: t.destination,
-    startDate: t.startDate,
-    endDate: t.endDate,
-    coverColor: t.coverColor,
-    dayCount: t.days.length,
-    activityCount: t.days.reduce((sum, d) => sum + d.activities.length, 0),
-  }));
-}
-
-export function getTripById(id) {
-  const data = readData();
-  return data.trips.find((t) => t.id === id) || null;
-}
-
-export function createTrip({ title, destination, startDate, endDate, coverColor }) {
-  const data = readData();
-
-  // Generate days from date range
+function buildEmptyDays(startDate, endDate) {
   const days = [];
+  if (!startDate || !endDate) return days;
   const start = new Date(startDate);
   const end = new Date(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+    return days;
+  }
   let dayNum = 1;
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
     days.push({
@@ -62,6 +43,96 @@ export function createTrip({ title, destination, startDate, endDate, coverColor 
     });
     dayNum++;
   }
+  return days;
+}
+
+function normalizeActivity(activity = {}) {
+  const category = VALID_CATEGORIES.has(activity.category) ? activity.category : "POI";
+  const alternates = Array.isArray(activity.alternates)
+    ? activity.alternates
+        .filter((alt) => alt && typeof alt === "object")
+        .map((alt) => ({
+          title: typeof alt.title === "string" ? alt.title : "",
+          activityTitle: typeof alt.activityTitle === "string" ? alt.activityTitle : "",
+          address: typeof alt.address === "string" ? alt.address : "",
+          sourceUrl: typeof alt.sourceUrl === "string" ? alt.sourceUrl : "",
+        }))
+    : [];
+
+  let allTrailsData = null;
+  if (activity.allTrailsData && typeof activity.allTrailsData === "object") {
+    allTrailsData = {
+      difficulty:
+        typeof activity.allTrailsData.difficulty === "string"
+          ? activity.allTrailsData.difficulty
+          : "",
+      rating:
+        typeof activity.allTrailsData.rating === "string"
+          ? activity.allTrailsData.rating
+          : "",
+      distance:
+        typeof activity.allTrailsData.distance === "string"
+          ? activity.allTrailsData.distance
+          : "",
+      elevationGain:
+        typeof activity.allTrailsData.elevationGain === "string"
+          ? activity.allTrailsData.elevationGain
+          : "",
+      trailNotes:
+        typeof activity.allTrailsData.trailNotes === "string"
+          ? activity.allTrailsData.trailNotes
+          : "",
+    };
+  }
+
+  return {
+    id: uuidv4(),
+    category,
+    title: typeof activity.title === "string" ? activity.title : "",
+    activityTitle: typeof activity.activityTitle === "string" ? activity.activityTitle : "",
+    timeStart: typeof activity.timeStart === "string" ? activity.timeStart : "",
+    timeEnd: typeof activity.timeEnd === "string" ? activity.timeEnd : "",
+    address: typeof activity.address === "string" ? activity.address : "",
+    mapsLink: typeof activity.mapsLink === "string" ? activity.mapsLink : "",
+    sourceUrl: typeof activity.sourceUrl === "string" ? activity.sourceUrl : "",
+    notes: typeof activity.notes === "string" ? activity.notes : "",
+    allTrailsData,
+    alternates,
+  };
+}
+
+// ─── Trip CRUD ───────────────────────────────────────────────
+
+export function getTrips() {
+  const data = readData();
+  return data.trips.map((t) => {
+    const days = Array.isArray(t.days) ? t.days : [];
+    return {
+      id: t.id,
+      title: t.title,
+      destination: t.destination,
+      startDate: t.startDate,
+      endDate: t.endDate,
+      coverColor: t.coverColor,
+      icon: t.icon || "Compass",
+      tag: t.tag || "",
+      dayCount: days.length,
+      activityCount: days.reduce(
+        (sum, d) => sum + (Array.isArray(d.activities) ? d.activities.length : 0),
+        0
+      ),
+    };
+  });
+}
+
+export function getTripById(id) {
+  const data = readData();
+  return data.trips.find((t) => t.id === id) || null;
+}
+
+export function createTrip({ title, destination, startDate, endDate, coverColor, icon, tag }) {
+  const data = readData();
+  const days = buildEmptyDays(startDate, endDate);
 
   const trip = {
     id: uuidv4(),
@@ -69,13 +140,107 @@ export function createTrip({ title, destination, startDate, endDate, coverColor 
     destination,
     startDate,
     endDate,
-    coverColor: coverColor || "#6366f1",
+    coverColor: coverColor || "#d97745",
+    icon: icon || "Compass",
+    tag: (tag || "").trim(),
     days,
   };
 
   data.trips.push(trip);
   writeData(data);
   return trip;
+}
+
+export function importTripsFromJson(payload) {
+  let rawTrips = null;
+
+  if (
+    payload &&
+    typeof payload === "object" &&
+    !Array.isArray(payload) &&
+    payload.trip &&
+    typeof payload.trip === "object" &&
+    !Array.isArray(payload.trip)
+  ) {
+    rawTrips = [payload.trip];
+  } else if (payload && typeof payload === "object" && Array.isArray(payload.trips)) {
+    rawTrips = payload.trips;
+  } else if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    rawTrips = [payload];
+  }
+
+  if (!rawTrips || rawTrips.length === 0) {
+    throw new Error("Invalid trip JSON file. Expected a Voyage trip export.");
+  }
+
+  const normalizedTrips = rawTrips.map((raw) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("Invalid trip entry inside JSON file.");
+    }
+
+    const hasTitle = typeof raw.title === "string" && raw.title.trim().length > 0;
+    const hasDays = Array.isArray(raw.days);
+    const hasDates =
+      typeof raw.startDate === "string" &&
+      raw.startDate.trim().length > 0 &&
+      typeof raw.endDate === "string" &&
+      raw.endDate.trim().length > 0;
+
+    if (!hasTitle || (!hasDays && !hasDates)) {
+      throw new Error(
+        "Invalid trip JSON structure. Each trip requires a title and days or dates."
+      );
+    }
+
+    let days;
+    if (hasDays) {
+      days = raw.days.map((day, idx) => ({
+        label:
+          day && typeof day.label === "string" && day.label.trim()
+            ? day.label.trim()
+            : `Day ${idx + 1}`,
+        date: day && typeof day.date === "string" ? day.date.trim() : "",
+        activities:
+          day && Array.isArray(day.activities)
+            ? day.activities.filter((a) => a && typeof a === "object").map(normalizeActivity)
+            : [],
+      }));
+    } else {
+      days = buildEmptyDays(raw.startDate, raw.endDate);
+    }
+
+    const firstDated = days.find((d) => d.date)?.date || "";
+    const lastDated = [...days].reverse().find((d) => d.date)?.date || "";
+
+    return {
+      id: uuidv4(),
+      title: raw.title.trim(),
+      destination: typeof raw.destination === "string" ? raw.destination.trim() : "",
+      startDate:
+        typeof raw.startDate === "string" && raw.startDate.trim()
+          ? raw.startDate.trim()
+          : firstDated,
+      endDate:
+        typeof raw.endDate === "string" && raw.endDate.trim()
+          ? raw.endDate.trim()
+          : lastDated,
+      coverColor:
+        typeof raw.coverColor === "string" && raw.coverColor.trim()
+          ? raw.coverColor.trim()
+          : "#d97745",
+      icon:
+        typeof raw.icon === "string" && raw.icon.trim()
+          ? raw.icon.trim()
+          : "Compass",
+      tag: typeof raw.tag === "string" ? raw.tag.trim().slice(0, 24) : "",
+      days: days.length > 0 ? days : [{ label: "Day 1", date: "", activities: [] }],
+    };
+  });
+
+  const data = readData();
+  data.trips.push(...normalizedTrips);
+  writeData(data);
+  return normalizedTrips;
 }
 
 export function updateTrip(id, updates) {
@@ -122,20 +287,7 @@ export function addActivity(tripId, dayIndex, activity) {
   const trip = data.trips.find((t) => t.id === tripId);
   if (!trip || !trip.days[dayIndex]) return null;
 
-  const act = {
-    id: uuidv4(),
-    category: activity.category || "POI",
-    title: activity.title || "",
-    activityTitle: activity.activityTitle || "",
-    timeStart: activity.timeStart || "",
-    timeEnd: activity.timeEnd || "",
-    address: activity.address || "",
-    mapsLink: activity.mapsLink || "",
-    sourceUrl: activity.sourceUrl || "",
-    notes: activity.notes || "",
-    allTrailsData: activity.allTrailsData || null,
-    alternates: activity.alternates || [],
-  };
+  const act = normalizeActivity(activity);
 
   trip.days[dayIndex].activities.push(act);
   writeData(data);

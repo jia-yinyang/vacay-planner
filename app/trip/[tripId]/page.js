@@ -11,6 +11,10 @@ import {
   X,
   MapPin,
   Calendar,
+  FileDown,
+  Download,
+  ArrowUpRight,
+  GitBranch,
 } from "lucide-react";
 import DaySidebar from "../../components/DaySidebar";
 import Timeline from "../../components/Timeline";
@@ -20,6 +24,13 @@ import PrintButton from "../../components/PrintButton";
 import PrintModal from "../../components/PrintModal";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { useCollaborativeProject } from "../../hooks/useCollaborativeProject";
+import {
+  getCategoryStyle,
+  getLinkLabel,
+  sanitizeActivityTitle,
+  formatTimeDisplay,
+} from "../../lib/categories";
+import { downloadTripAsJson } from "../../lib/tripJson";
 
 function TripView() {
   const { tripId } = useParams();
@@ -76,11 +87,12 @@ function TripView() {
     }, [fetchTrip])
   );
 
+  const tripLoadedId = trip?.id;
   useEffect(() => {
-    if (trip) {
+    if (tripLoadedId) {
       sendPresenceUpdate({ activeDay });
     }
-  }, [activeDay, trip, sendPresenceUpdate]);
+  }, [activeDay, tripLoadedId, sendPresenceUpdate]);
 
   // ─── Handlers ──────────────────────────────────────────────
 
@@ -234,16 +246,17 @@ function TripView() {
   // ─── Render ────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-background">
       {/* Top Bar */}
-      <header className="no-print border-b border-border bg-surface/50 backdrop-blur-md sticky top-0 z-40">
+      <header className="no-print border-b border-border bg-background sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4">
           {/* Back */}
           <button
             onClick={() => router.push("/")}
-            className="p-2 rounded-xl text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+            aria-label="Back to itineraries"
+            className="p-2 rounded-lg text-muted hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer"
           >
-            <ArrowLeft size={20} />
+            <ArrowLeft size={18} />
           </button>
 
           {/* Title */}
@@ -258,27 +271,27 @@ function TripView() {
                     if (e.key === "Enter") handleSaveTitle();
                     if (e.key === "Escape") setEditingTitle(false);
                   }}
-                  className="text-lg font-bold bg-background border border-border rounded-lg px-3 py-1
+                  className="font-display text-lg font-medium bg-surface border border-border-strong rounded-md px-3 py-1
                     text-foreground focus:outline-none focus:border-accent"
                   autoFocus
                 />
                 <button
                   onClick={handleSaveTitle}
-                  className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-400/10"
+                  className="p-1.5 rounded-md text-[#8ec49d] hover:bg-[#6ca67c]/10 cursor-pointer"
                 >
                   <Check size={16} />
                 </button>
                 <button
                   onClick={() => setEditingTitle(false)}
-                  className="p-1.5 rounded-lg text-muted hover:bg-surface-hover"
+                  className="p-1.5 rounded-md text-muted hover:bg-surface-hover cursor-pointer"
                 >
                   <X size={16} />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="group flex items-center gap-2">
                 <h1
-                  className="text-lg font-bold text-foreground truncate cursor-pointer hover:text-accent transition-colors"
+                  className="font-display text-xl font-medium tracking-tight text-foreground truncate cursor-pointer hover:text-accent-text transition-colors"
                   onClick={() => {
                     setTitleDraft(trip.title);
                     setEditingTitle(true);
@@ -291,43 +304,50 @@ function TripView() {
                     setTitleDraft(trip.title);
                     setEditingTitle(true);
                   }}
-                  className="p-1 rounded-lg text-muted hover:text-foreground opacity-0 group-hover:opacity-100"
+                  aria-label="Edit trip title"
+                  className="p-1 rounded-md text-muted hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                 >
                   <Pencil size={13} />
                 </button>
               </div>
             )}
 
-            <div className="flex items-center gap-3 text-xs text-muted mt-0.5">
+            <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-wider text-muted mt-0.5">
               {trip.destination && (
                 <span className="flex items-center gap-1">
                   <MapPin size={11} />
                   {trip.destination}
                 </span>
               )}
-              <span className="flex items-center gap-1">
-                <Calendar size={11} />
-                {new Date(trip.startDate + "T00:00:00").toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}{" "}
-                –{" "}
-                {new Date(trip.endDate + "T00:00:00").toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-              </span>
+              {(trip.startDate || trip.endDate) && (
+                <span className="flex items-center gap-1">
+                  <Calendar size={11} />
+                  {trip.startDate
+                    ? new Date(trip.startDate + "T00:00:00").toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                      })
+                    : "TBD"}{" "}
+                  -{" "}
+                  {trip.endDate
+                    ? new Date(trip.endDate + "T00:00:00").toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "TBD"}
+                </span>
+              )}
             </div>
           </div>
 
           {/* Collaborator Avatars */}
-          <div className="flex items-center -space-x-1.5 mr-3 no-print">
+          <div className="flex items-center -space-x-1.5 mr-2 no-print">
             {collaborators.map((c) => (
               <div
                 key={c.id}
                 title={c.name}
-                className="w-7 h-7 rounded-full border-2 border-background flex items-center justify-center text-[10px] font-bold text-white transition-all cursor-default shadow-sm select-none"
+                className="w-7 h-7 rounded-full border-2 border-background flex items-center justify-center text-[10px] font-bold text-white cursor-default select-none"
                 style={{ backgroundColor: c.color }}
               >
                 {c.name.split(" ").map((n) => n[0]).join("")}
@@ -336,7 +356,7 @@ function TripView() {
             {localUser && (
               <div
                 title={`${localUser.name} (You)`}
-                className="w-7 h-7 rounded-full border-2 border-background flex items-center justify-center text-[10px] font-bold text-white ring-2 ring-accent/60 transition-all cursor-default shadow-sm select-none"
+                className="w-7 h-7 rounded-full border-2 border-background flex items-center justify-center text-[10px] font-bold text-white ring-1 ring-border-strong cursor-default select-none"
                 style={{ backgroundColor: localUser.color }}
               >
                 {localUser.name.split(" ").map((n) => n[0]).join("")}
@@ -346,20 +366,48 @@ function TripView() {
 
           {/* Actions */}
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                downloadTripAsJson(trip);
+                toast(`Exported "${trip.title || "itinerary"}"`, "success");
+              }}
+              id="export-json-btn"
+              className="no-print flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium
+                text-muted border border-border bg-surface hover:text-foreground hover:border-border-strong
+                hover:bg-surface-hover transition-colors cursor-pointer"
+              title="Export trip data as JSON"
+            >
+              <Download size={14} />
+              <span className="hidden sm:inline">Export JSON</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => exportToDocx(trip, viewMode === "table" ? "table" : "regular", hideLinksInTable)}
+              className="no-print flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium
+                text-muted border border-border bg-surface hover:text-foreground hover:border-border-strong
+                hover:bg-surface-hover transition-colors cursor-pointer"
+              title="Export as DOCX"
+            >
+              <FileDown size={14} />
+              <span className="hidden sm:inline">Export DOCX</span>
+            </button>
+
             <PrintButton onClick={() => setShowPrintModal(true)} />
 
             {showDeleteConfirm ? (
               <div className="flex items-center gap-1 animate-scale-in">
-                <span className="text-xs text-red-400 mr-1">Delete?</span>
+                <span className="text-xs text-[#d995a3] mr-1">Delete?</span>
                 <button
                   onClick={handleDeleteTrip}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-white bg-red-500 hover:bg-red-600 transition-colors"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold text-[#0e0e0d] bg-[#c47a8a] hover:bg-[#d18a99] transition-colors cursor-pointer"
                 >
                   Yes
                 </button>
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-muted border border-border hover:bg-surface-hover transition-colors"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-medium text-muted border border-border hover:bg-surface-hover transition-colors cursor-pointer"
                 >
                   No
                 </button>
@@ -367,10 +415,10 @@ function TripView() {
             ) : (
               <button
                 onClick={() => setShowDeleteConfirm(true)}
-                className="p-2 rounded-xl text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                className="p-2 rounded-lg text-muted hover:text-[#d995a3] hover:bg-[#c47a8a]/10 transition-colors cursor-pointer"
                 title="Delete Trip"
               >
-                <Trash2 size={16} />
+                <Trash2 size={15} />
               </button>
             )}
           </div>
@@ -386,30 +434,29 @@ function TripView() {
       {/* Main layout */}
       <div className="flex-1 flex flex-col md:flex-row max-w-7xl mx-auto w-full">
         {/* Sidebar */}
-        <aside className="no-print w-full md:w-64 shrink-0 border-r border-border bg-surface/30 p-4">
+        <aside className="no-print w-full md:w-48 shrink-0 border-r border-border bg-background p-4">
           <DaySidebar
             days={trip.days}
             activeDay={activeDay}
             onSelectDay={setActiveDay}
             onAddDay={handleAddDay}
-            tripColor={trip.coverColor}
             collaborators={collaborators}
           />
         </aside>
 
         {/* Content */}
-        <main className="flex-1 p-4 sm:p-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6">
           {/* Day header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-border">
             <div>
-              <h2 className="text-xl font-bold text-foreground">
+              <h2 className="font-display text-2xl font-medium tracking-tight text-foreground">
                 {currentDay?.label || "Day"}
               </h2>
               {currentDay?.date && (
-                <p className="text-sm text-muted mt-0.5">
+                <p className="font-mono text-[11px] uppercase tracking-wider text-muted mt-1">
                   {new Date(currentDay.date + "T00:00:00").toLocaleDateString("en-US", {
                     weekday: "long",
-                    month: "long",
+                    month: "short",
                     day: "numeric",
                     year: "numeric",
                   })}
@@ -419,14 +466,14 @@ function TripView() {
 
             <div className="no-print flex items-center gap-3 self-end sm:self-auto">
               {/* View Switcher */}
-              <div className="flex items-center gap-1 bg-surface-hover/60 p-1 rounded-xl border border-border">
+              <div className="flex items-center gap-1 bg-surface p-1 rounded-lg border border-border">
                 <button
                   type="button"
                   onClick={() => setViewMode("timeline")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     viewMode === "timeline"
-                      ? "bg-accent text-white shadow-sm"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-surface-hover text-foreground border border-border-strong"
+                      : "text-muted hover:text-foreground border border-transparent"
                   }`}
                 >
                   Timeline
@@ -434,10 +481,10 @@ function TripView() {
                 <button
                   type="button"
                   onClick={() => setViewMode("table")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                     viewMode === "table"
-                      ? "bg-accent text-white shadow-sm"
-                      : "text-muted hover:text-foreground"
+                      ? "bg-surface-hover text-foreground border border-border-strong"
+                      : "text-muted hover:text-foreground border border-transparent"
                   }`}
                 >
                   Table View
@@ -447,39 +494,15 @@ function TripView() {
               <button
                 onClick={openAdd}
                 id="add-activity-btn"
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold
-                  text-white bg-accent hover:bg-accent-hover transition-all duration-200
-                  hover:shadow-[0_4px_20px_rgba(59,130,246,0.3)] cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold
+                  text-[#0e0e0d] bg-accent hover:bg-accent-hover active:scale-[0.99]
+                  transition-colors cursor-pointer"
               >
-                <Plus size={16} />
-                Add Activity
+                <Plus size={14} />
+                <span>Add Activity</span>
               </button>
             </div>
           </div>
-
-          {/* On-Screen Table View Controls */}
-          {viewMode === "table" && (
-            <div className="no-print flex flex-wrap items-center justify-between gap-3 bg-surface p-3 rounded-xl border border-border mb-4 animate-fade-in">
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="main-hide-links"
-                  checked={hideLinksInTable}
-                  onChange={(e) => setHideLinksInTable(e.target.checked)}
-                  className="rounded border-border text-accent focus:ring-accent w-4 h-4 cursor-pointer"
-                />
-                <label htmlFor="main-hide-links" className="text-xs text-muted cursor-pointer font-semibold select-none">
-                  Remove links from table
-                </label>
-              </div>
-              <button
-                onClick={() => exportToDocx(trip, hideLinksInTable)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-600 hover:bg-slate-700 transition-colors cursor-pointer"
-              >
-                Export as DOCX
-              </button>
-            </div>
-          )}
 
           {/* On-Screen Active Day View (Hidden when printing) */}
           <div className="no-print flex-1 flex flex-col">
@@ -495,18 +518,33 @@ function TripView() {
             )}
 
             {viewMode === "table" && (
-              <div className="border border-border rounded-xl overflow-hidden bg-surface shadow-md animate-fade-in">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={`${currentDay?.label || "Day"} itinerary table`}
+                className="border border-border rounded-lg overflow-x-auto bg-surface animate-fade-in focus:outline-none focus:ring-1 focus:ring-accent"
+              >
                 <table className="w-full border-collapse text-left text-xs text-foreground">
-                  <thead>
-                    <tr className="bg-surface-hover border-b border-border">
-                      <th className="px-4 py-3 font-semibold w-28 text-muted">Day</th>
-                      <th className="px-4 py-3 font-semibold w-24 text-muted">Time</th>
-                      <th className="px-4 py-3 font-semibold w-28 text-muted">Activity</th>
-                      <th className="px-4 py-3 font-semibold text-muted">Place to Visit/POI</th>
-                      <th className="px-4 py-3 font-semibold w-48 text-muted">Address</th>
+                  <thead className="sticky top-0 z-10 bg-surface-hover border-b border-border">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider font-medium w-32 text-muted">
+                        Time
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider font-medium w-28 text-muted">
+                        Category
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider font-medium text-muted">
+                        Place / Stop
+                      </th>
+                      <th scope="col" className="px-4 py-3 font-mono text-[11px] uppercase tracking-wider font-medium w-52 text-muted">
+                        Address
+                      </th>
+                      <th scope="col" className="px-3 py-3 w-20 text-right text-muted">
+                        <span className="sr-only">Actions</span>
+                      </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-border">
                     {(!currentDay?.activities || currentDay.activities.length === 0) ? (
                       <tr>
                         <td colSpan={5} className="px-4 py-8 text-center text-muted">
@@ -514,77 +552,96 @@ function TripView() {
                         </td>
                       </tr>
                     ) : (
-                      currentDay.activities.map((act, idx) => {
+                      currentDay.activities.map((act) => {
                         const timeStr = act.timeStart
-                          ? `${act.timeStart}${act.timeEnd ? ` - ${act.timeEnd}` : ""}`
-                          : "Flexible";
-                        const linkUrl = !hideLinksInTable ? (act.sourceUrl || act.mapsLink) : null;
-                        const dateStr = currentDay.date
-                          ? new Date(currentDay.date + "T00:00:00").toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                            })
-                          : "";
-                        const dayLabel = `${currentDay.label}${dateStr ? ` (${dateStr})` : ""}`;
+                          ? `${formatTimeDisplay(act.timeStart)}${act.timeEnd ? ` - ${formatTimeDisplay(act.timeEnd)}` : ""}`
+                          : "FLEXIBLE";
+                        const linkUrl = act.sourceUrl || act.mapsLink;
+                        const catStyle = getCategoryStyle(act.category);
+                        const cleanTitle = sanitizeActivityTitle(act.title) || "Untitled";
+                        const rawAddr = (act.address || "").trim();
+                        const displayAddr =
+                          rawAddr && rawAddr.toLowerCase() !== cleanTitle.toLowerCase()
+                            ? rawAddr
+                            : "-";
 
                         return (
-                          <tr key={act.id} className="border-b border-border/40 hover:bg-surface-hover/30 transition-colors">
-                            {idx === 0 && (
-                              <td
-                                rowSpan={currentDay.activities.length}
-                                className="px-4 py-3 font-bold border-r border-border/40 bg-surface/50 text-foreground"
-                                style={{ verticalAlign: "middle" }}
-                              >
-                                {dayLabel}
-                              </td>
-                            )}
-                            <td className="px-4 py-3 font-semibold text-foreground/80">{timeStr}</td>
-                            <td className="px-4 py-3">
-                              <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-white/10 text-muted">
-                                {act.category || "Misc"}
+                          <tr
+                            key={act.id}
+                            className="group hover:bg-surface-hover transition-colors align-top"
+                          >
+                            <td className="px-4 py-3 font-mono text-[11px] text-muted whitespace-nowrap tabular-nums">
+                              {timeStr}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border border-border bg-background text-muted">
+                                <span
+                                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: catStyle.dot }}
+                                  aria-hidden="true"
+                                />
+                                {catStyle.label}
                               </span>
                             </td>
                             <td className="px-4 py-3">
-                              <div className="font-semibold text-foreground">{act.title || "Untitled"}</div>
-                              
-                              {/* Primary Link: Below the Title, but above notes & alternates */}
-                              {linkUrl && (
-                                <a
-                                  href={linkUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-accent hover:underline block text-[10px] break-all font-mono mt-1"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  {linkUrl}
-                                </a>
-                              )}
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-medium text-foreground text-sm">
+                                  {cleanTitle}
+                                </span>
+                                {linkUrl && (
+                                  <a
+                                    href={linkUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded
+                                      text-muted hover:text-foreground bg-background hover:bg-surface-hover
+                                      border border-border transition-colors"
+                                  >
+                                    <ArrowUpRight size={11} />
+                                    <span>{getLinkLabel(linkUrl)}</span>
+                                  </a>
+                                )}
+                              </div>
 
                               {act.activityTitle && (
-                                <div className="text-muted text-[11px] mt-1">{act.activityTitle}</div>
+                                <div className="text-muted text-xs mt-1">
+                                  {act.activityTitle}
+                                </div>
                               )}
-                              
+
                               {act.notes && (
-                                <div className="text-muted/70 text-[10px] mt-1 italic">Note: {act.notes}</div>
+                                <div className="text-muted/80 text-xs mt-1 italic">
+                                  {act.notes}
+                                </div>
                               )}
-                              
-                              {/* Alternates: Move below the primary link and notes */}
+
                               {act.alternates && act.alternates.length > 0 && (
-                                <div className="mt-2 pl-2 border-l-2 border-border/60 space-y-1 bg-surface-hover/20 p-1.5 rounded-r-lg">
-                                  <span className="text-[9px] uppercase font-bold text-muted">Alternate Options:</span>
+                                <div className="mt-2 pl-3 border-l border-border space-y-1">
+                                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted">
+                                    <GitBranch size={9} />
+                                    Alternates
+                                  </span>
                                   {act.alternates.map((alt, aIdx) => (
-                                    <div key={aIdx} className="text-[11px]">
-                                      <span className="font-medium text-foreground">{alt.title}</span>
-                                      {alt.activityTitle && <span className="text-muted"> — {alt.activityTitle}</span>}
-                                      {alt.sourceUrl && !hideLinksInTable && (
+                                    <div key={aIdx} className="flex flex-wrap items-center gap-2 text-xs">
+                                      <span className="font-medium text-foreground">
+                                        {sanitizeActivityTitle(alt.title) || "Untitled"}
+                                      </span>
+                                      {alt.activityTitle && (
+                                        <span className="text-muted">/ {alt.activityTitle}</span>
+                                      )}
+                                      {alt.sourceUrl && (
                                         <a
                                           href={alt.sourceUrl}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="text-accent hover:underline block text-[9px] break-all font-mono mt-0.5"
                                           onClick={(e) => e.stopPropagation()}
+                                          className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded
+                                            text-muted hover:text-foreground bg-background hover:bg-surface-hover
+                                            border border-border transition-colors"
                                         >
-                                          {alt.sourceUrl}
+                                          <ArrowUpRight size={10} />
+                                          <span>{getLinkLabel(alt.sourceUrl)}</span>
                                         </a>
                                       )}
                                     </div>
@@ -592,7 +649,31 @@ function TripView() {
                                 </div>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-foreground/85 font-medium">{act.address || "—"}</td>
+                            <td className="px-4 py-3 text-muted text-xs">
+                              {displayAddr}
+                            </td>
+                            <td className="px-3 py-3 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={() => openEdit(act)}
+                                  title="Edit activity"
+                                  aria-label={`Edit ${cleanTitle}`}
+                                  className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-background transition-colors cursor-pointer"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteActivity(act.id)}
+                                  title="Delete activity"
+                                  aria-label={`Delete ${cleanTitle}`}
+                                  className="p-1.5 rounded-md text-muted hover:text-[#d995a3] hover:bg-[#c47a8a]/10 transition-colors cursor-pointer"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            </td>
                           </tr>
                         );
                       })
@@ -783,8 +864,8 @@ function TripView() {
             window.print();
           }, 150);
         }}
-        onExportDocx={(hideLinks) => {
-          exportToDocx(trip, hideLinks);
+        onExportDocx={(layout, hideLinks) => {
+          exportToDocx(trip, layout, hideLinks);
         }}
       />
 

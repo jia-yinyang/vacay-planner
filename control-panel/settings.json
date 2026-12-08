@@ -1,0 +1,7 @@
+{
+  "memory_limit_mb": 768,
+  "idle_timeout_min": 0,
+  "enable_collab": false,
+  "stop_on_exit": true,
+  "bg_checks_enabled": true
+}

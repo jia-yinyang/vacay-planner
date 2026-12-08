@@ -1,11 +1,6 @@
 "use client";
 
 import {
-  Hotel,
-  UtensilsCrossed,
-  MapPin,
-  TreePine,
-  Clock,
   GripVertical,
   Pencil,
   Trash2,
@@ -14,53 +9,16 @@ import {
   Ruler,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
-  Compass,
+  ArrowUpRight,
+  GitBranch,
+  MapPin,
 } from "lucide-react";
 import { useState } from "react";
-
-const CATEGORY_CONFIG = {
-  Hotel: {
-    icon: Hotel,
-    emoji: "🛏️",
-    bg: "bg-pill-hotel",
-    text: "text-pill-hotel-text",
-    border: "border-pill-hotel-border",
-    label: "Hotel",
-  },
-  Restaurant: {
-    icon: UtensilsCrossed,
-    emoji: "🍕",
-    bg: "bg-pill-restaurant",
-    text: "text-pill-restaurant-text",
-    border: "border-pill-restaurant-border",
-    label: "Restaurant",
-  },
-  POI: {
-    icon: MapPin,
-    emoji: "📍",
-    bg: "bg-pill-poi",
-    text: "text-pill-poi-text",
-    border: "border-pill-poi-border",
-    label: "Point of Interest",
-  },
-  Trail: {
-    icon: TreePine,
-    emoji: "🥾",
-    bg: "bg-pill-trail",
-    text: "text-pill-trail-text",
-    border: "border-pill-trail-border",
-    label: "Trail",
-  },
-  Misc: {
-    icon: Compass,
-    emoji: "✨",
-    bg: "bg-pill-misc",
-    text: "text-pill-misc-text",
-    border: "border-pill-misc-border",
-    label: "Miscellaneous",
-  },
-};
+import {
+  getCategoryStyle,
+  getLinkLabel,
+  sanitizeActivityTitle,
+} from "../lib/categories";
 
 export default function ActivityPill({
   activity,
@@ -71,150 +29,213 @@ export default function ActivityPill({
   onDrop,
   onDragEnd,
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const config = CATEGORY_CONFIG[activity.category] || CATEGORY_CONFIG.POI;
-  const Icon = config.icon;
+  const [trailExpanded, setTrailExpanded] = useState(false);
+  const [alternatesExpanded, setAlternatesExpanded] = useState(false);
+
+  const style = getCategoryStyle(activity.category);
   const trail = activity.allTrailsData;
   const linkUrl = activity.sourceUrl || activity.mapsLink;
+  const alternates = activity.alternates || [];
+
+  const cleanTitle = sanitizeActivityTitle(activity.title) || "Untitled";
+  const rawAddress = (activity.address || "").trim();
+  const isDuplicateAddress =
+    rawAddress && rawAddress.toLowerCase() === cleanTitle.toLowerCase();
+  const displayAddress = isDuplicateAddress ? "" : rawAddress;
+  const displayDescription = (activity.activityTitle || "").trim();
+  const displayNotes = (activity.notes || "").trim();
+
+  const hasSecondLine = Boolean(
+    displayAddress || displayDescription || displayNotes
+  );
 
   return (
     <div
-      draggable
+      draggable={Boolean(onDragStart)}
       onDragStart={onDragStart}
       onDragOver={onDragOver}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
-      className={`pill-container group relative flex flex-col rounded-2xl border ${config.border} ${config.bg}
-        transition-all duration-200 hover:shadow-md cursor-grab active:cursor-grabbing`}
+      className={`pill-container group relative flex flex-col rounded-lg bg-surface border border-border
+        transition-colors duration-150 hover:bg-surface-hover hover:border-border-strong ${
+          onDragStart ? "cursor-grab active:cursor-grabbing" : ""
+        }`}
     >
-      {/* Main row */}
-      <div className="flex items-center gap-3 px-4 py-3">
-        {/* Drag handle */}
-        <div className="opacity-0 group-hover:opacity-40 transition-opacity cursor-grab no-print">
-          <GripVertical size={16} className={config.text} />
-        </div>
+      {/* Compact 2-row horizontal layout */}
+      <div className="flex items-start gap-3 px-4 py-3">
+        {/* 6-dot drag handle */}
+        {onDragStart && (
+          <div
+            className="mt-0.5 text-muted/40 group-hover:text-muted transition-colors cursor-grab shrink-0 no-print"
+            title="Drag to reorder"
+            aria-hidden="true"
+          >
+            <GripVertical size={14} />
+          </div>
+        )}
 
-        {/* Category icon pill */}
-        <div
-          className={`flex items-center justify-center w-9 h-9 rounded-xl ${config.bg} ${config.text} shrink-0`}
-          style={{ opacity: 0.9 }}
-        >
-          <Icon size={18} />
-        </div>
-
-        {/* Content */}
+        {/* Main 2-line content */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h4 className={`font-semibold text-sm ${config.text} truncate`}>
-              {activity.title || "Untitled"}
+          {/* Line 1: Category marker + Title + Inline External Link + Alternates Chip */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border border-border bg-background text-muted shrink-0"
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: style.dot }}
+                aria-hidden="true"
+              />
+              {style.label}
+            </span>
+
+            <h4 className="font-medium text-sm leading-snug text-foreground truncate max-w-full">
+              {cleanTitle}
             </h4>
-            {activity.activityTitle && (
-              <span className={`text-xs ${config.text} opacity-60 truncate hidden sm:inline`}>
-                — {activity.activityTitle}
-              </span>
+
+            {linkUrl && (
+              <>
+                <a
+                  href={linkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="no-print inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded
+                    text-muted hover:text-foreground bg-background hover:bg-surface-hover
+                    border border-border transition-colors"
+                >
+                  <ArrowUpRight size={11} className="shrink-0" />
+                  <span>{getLinkLabel(linkUrl)}</span>
+                </a>
+                <span className="hidden print:inline text-[9px] opacity-70 break-all font-mono">
+                  {linkUrl}
+                </span>
+              </>
+            )}
+
+            {alternates.length > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAlternatesExpanded((prev) => !prev);
+                }}
+                aria-expanded={alternatesExpanded}
+                className="no-print inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded
+                  text-accent-text bg-accent/10 hover:bg-accent/15
+                  border border-accent/25 transition-colors cursor-pointer"
+              >
+                <GitBranch size={10} className="shrink-0" />
+                <span>
+                  + {alternates.length} alternate
+                  {alternates.length > 1 ? "s" : ""}
+                </span>
+                {alternatesExpanded ? (
+                  <ChevronUp size={11} />
+                ) : (
+                  <ChevronDown size={11} />
+                )}
+              </button>
             )}
           </div>
 
-          {linkUrl && (
-            <div className="mt-1 flex flex-col gap-0.5">
-              <a
-                href={linkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  e.stopPropagation();
-                }}
-                className={`no-print inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-white/20 border border-black/5 hover:bg-white/35 transition-all duration-150 ${config.text}`}
-              >
-                <ExternalLink size={10} className="shrink-0 opacity-80" />
-                <span className="truncate max-w-[180px] sm:max-w-[280px]">
-                  {linkUrl.includes("alltrails.com")
-                    ? "🔗 View AllTrails"
-                    : linkUrl.includes("google.com/maps") ||
-                      linkUrl.includes("maps.google.com") ||
-                      linkUrl.includes("maps.app.goo.gl") ||
-                      linkUrl.includes("goo.gl/maps")
-                    ? "📍 View Google Maps"
-                    : "🔗 View Source Link"}
+          {/* Line 2: Muted Address · Description · Notes */}
+          {hasSecondLine && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted leading-snug">
+              {displayAddress && (
+                <span className="truncate max-w-[360px]">{displayAddress}</span>
+              )}
+              {displayAddress && displayDescription && (
+                <span aria-hidden="true" className="text-border-strong">
+                  /
                 </span>
-              </a>
-              {/* Paper Link Optimization */}
-              <div className="hidden print:block text-[10px] opacity-70 break-all font-mono leading-tight mt-0.5">
-                {linkUrl}
-              </div>
+              )}
+              {displayDescription && (
+                <span className="text-foreground/75 truncate max-w-[360px]">
+                  {displayDescription}
+                </span>
+              )}
+              {(displayAddress || displayDescription) && displayNotes && (
+                <span aria-hidden="true" className="text-border-strong">
+                  /
+                </span>
+              )}
+              {displayNotes && (
+                <span className="italic text-muted/85 truncate max-w-[320px]">
+                  {displayNotes}
+                </span>
+              )}
             </div>
-          )}
-
-          {activity.address && (
-            <p className={`text-xs ${config.text} opacity-50 truncate mt-0.5`}>
-              {activity.address}
-            </p>
           )}
         </div>
 
-        {/* Time badge */}
-        {(activity.timeStart || activity.timeEnd) && (
-          <div
-            className={`flex items-center gap-1 text-xs font-medium ${config.text} opacity-70
-              px-2.5 py-1 rounded-full border ${config.border} shrink-0`}
-          >
-            <Clock size={12} />
-            {activity.timeStart}
-            {activity.timeEnd && ` – ${activity.timeEnd}`}
-          </div>
-        )}
+        {/* Right controls: Trail expand + Hover Edit/Delete */}
+        <div className="flex items-center gap-1 shrink-0 no-print">
+          {trail && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setTrailExpanded((prev) => !prev);
+              }}
+              aria-expanded={trailExpanded}
+              title={trailExpanded ? "Hide trail metrics" : "Show trail metrics"}
+              className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-background transition-colors cursor-pointer"
+            >
+              {trailExpanded ? (
+                <ChevronUp size={14} />
+              ) : (
+                <ChevronDown size={14} />
+              )}
+            </button>
+          )}
 
-        {/* Trail expand toggle */}
-        {trail && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setExpanded(!expanded);
-            }}
-            className={`p-1 rounded-lg ${config.text} opacity-50 hover:opacity-100 transition-opacity`}
-          >
-            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-          </button>
-        )}
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity no-print">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit?.(activity);
-            }}
-            className={`p-1.5 rounded-lg ${config.text} opacity-60 hover:opacity-100 hover:bg-white/30 transition-all`}
-          >
-            <Pencil size={14} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete?.(activity.id);
-            }}
-            className="p-1.5 rounded-lg text-red-400 opacity-60 hover:opacity-100 hover:bg-red-100/30 transition-all"
-          >
-            <Trash2 size={14} />
-          </button>
+          {(onEdit || onDelete) && (
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(activity);
+                  }}
+                  title="Edit activity"
+                  aria-label={`Edit ${cleanTitle}`}
+                  className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-background transition-colors cursor-pointer"
+                >
+                  <Pencil size={13} />
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(activity.id);
+                  }}
+                  title="Delete activity"
+                  aria-label={`Delete ${cleanTitle}`}
+                  className="p-1.5 rounded-md text-muted hover:text-[#d995a3] hover:bg-[#c47a8a]/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Trail expanded details */}
-      {trail && expanded && (
-        <div
-          className={`flex flex-wrap items-center gap-2 px-4 pb-3 pt-1 border-t ${config.border}
-            animate-fade-in`}
-        >
+      {trail && trailExpanded && (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 pt-2 border-t border-border animate-fade-in">
           {trail.difficulty && (
             <span
-              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full
-              ${
+              className={`inline-flex items-center font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded border ${
                 trail.difficulty === "Hard"
-                  ? "bg-red-100 text-red-700"
+                  ? "bg-[#c47a8a]/10 text-[#d995a3] border-[#c47a8a]/25"
                   : trail.difficulty === "Moderate"
-                  ? "bg-amber-100 text-amber-700"
-                  : "bg-green-100 text-green-700"
+                  ? "bg-[#d4a259]/10 text-[#e3bc82] border-[#d4a259]/25"
+                  : "bg-[#6ca67c]/10 text-[#8ec49d] border-[#6ca67c]/25"
               }`}
             >
               {trail.difficulty}
@@ -222,85 +243,93 @@ export default function ActivityPill({
           )}
 
           {trail.distance && (
-            <span
-              className={`inline-flex items-center gap-1 text-xs ${config.text} opacity-70 px-2 py-1 rounded-full border ${config.border}`}
-            >
-              <Ruler size={12} />
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted px-2 py-0.5 rounded border border-border bg-background">
+              <Ruler size={11} />
               {trail.distance}
             </span>
           )}
 
           {trail.elevationGain && (
-            <span
-              className={`inline-flex items-center gap-1 text-xs ${config.text} opacity-70 px-2 py-1 rounded-full border ${config.border}`}
-            >
-              <TrendingUp size={12} />
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted px-2 py-0.5 rounded border border-border bg-background">
+              <TrendingUp size={11} />
               {trail.elevationGain}
             </span>
           )}
 
           {trail.rating && (
-            <span
-              className={`inline-flex items-center gap-1 text-xs ${config.text} opacity-70 px-2 py-1 rounded-full border ${config.border}`}
-            >
-              <Star size={12} />
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-muted px-2 py-0.5 rounded border border-border bg-background">
+              <Star size={11} />
               {trail.rating}
             </span>
           )}
 
           {trail.trailNotes && (
-            <p className={`w-full text-xs ${config.text} opacity-50 mt-1`}>
-              {trail.trailNotes}
-            </p>
+            <p className="w-full text-xs text-muted mt-1">{trail.trailNotes}</p>
           )}
         </div>
       )}
 
-      {/* Alternates Stack */}
-      {activity.alternates && activity.alternates.length > 0 && (
-        <div className={`flex flex-col gap-2 px-4 pb-3 pt-2 border-t ${config.border} animate-fade-in`}>
-          <span className={`text-[10px] uppercase tracking-wider font-bold opacity-70 ${config.text}`}>
-            🔄 Alternate Options:
+      {/* Collapsible Alternate Options (always shown in print) */}
+      {alternates.length > 0 && (
+        <div
+          className={`${
+            alternatesExpanded ? "flex" : "hidden print:flex"
+          } flex-col gap-2 px-4 pb-3 pt-2 border-t border-border bg-background rounded-b-lg animate-fade-in`}
+        >
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted">
+            <GitBranch size={10} />
+            Alternate Options
           </span>
-          <div className="flex flex-col gap-2 pl-2 border-l-2 border-black/10">
-            {activity.alternates.map((alt, idx) => (
-              <div
-                key={idx}
-                className={`p-2 rounded-lg border ${config.border} bg-white/10 flex flex-col gap-1 text-[11px] ${config.text}`}
-              >
-                <div className="font-semibold">
-                  {alt.title || "Untitled Option"}
-                  {alt.activityTitle && (
-                    <span className="font-normal opacity-70"> — {alt.activityTitle}</span>
+          <div className="flex flex-col gap-2 pl-3 border-l border-border">
+            {alternates.map((alt, idx) => {
+              const altTitle =
+                sanitizeActivityTitle(alt.title) || "Untitled Option";
+              const altAddr = (alt.address || "").trim();
+              const showAltAddr =
+                altAddr && altAddr.toLowerCase() !== altTitle.toLowerCase();
+
+              return (
+                <div
+                  key={idx}
+                  className="flex flex-col gap-1 py-2 px-3 rounded-md bg-surface border border-border text-xs"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-foreground">
+                      {altTitle}
+                    </span>
+                    {alt.activityTitle && (
+                      <span className="text-muted">/ {alt.activityTitle}</span>
+                    )}
+                    {alt.sourceUrl && (
+                      <>
+                        <a
+                          href={alt.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          className="no-print inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded
+                            text-muted hover:text-foreground bg-background hover:bg-surface-hover
+                            border border-border transition-colors"
+                        >
+                          <ArrowUpRight size={10} />
+                          <span>{getLinkLabel(alt.sourceUrl)}</span>
+                        </a>
+                        <span className="hidden print:inline text-[9px] opacity-70 break-all font-mono">
+                          {alt.sourceUrl}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {showAltAddr && (
+                    <div className="flex items-center gap-1 text-[11px] text-muted">
+                      <MapPin size={10} className="shrink-0 opacity-70" />
+                      <span className="truncate">{altAddr}</span>
+                    </div>
                   )}
                 </div>
-                
-                {alt.address && (
-                  <div className="opacity-60 text-[10px]">
-                    📍 {alt.address}
-                  </div>
-                )}
-                
-                {alt.sourceUrl && (
-                  <div className="mt-0.5">
-                    <a
-                      href={alt.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className={`no-print inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-white/20 border border-black/5 hover:bg-white/35 transition-all duration-150 ${config.text} w-fit`}
-                    >
-                      <ExternalLink size={8} className="shrink-0 opacity-80" />
-                      <span>View Option Link</span>
-                    </a>
-                    {/* Paper Link Optimization for Alternates */}
-                    <div className="hidden print:block text-[9px] opacity-70 break-all font-mono leading-tight mt-0.5">
-                      {alt.sourceUrl}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

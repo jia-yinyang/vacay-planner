@@ -23,7 +23,8 @@
               "mapsLink": "https://www.google.com/maps/place/Zion+National+Park",
               "sourceUrl": "https://www.google.com/maps/place/Zion+National+Park",
               "notes": "",
-              "allTrailsData": null
+              "allTrailsData": null,
+              "alternates": []
             },
             {
               "id": "c937fef9-17cc-4846-a693-f196fc32177f",
@@ -54,7 +55,7 @@
             },
             {
               "id": "4124f129-5841-42d6-9d4e-d35ab889605a",
-              "category": "POI",
+              "category": "Restaurant",
               "title": "Ferry Building",
               "activityTitle": "Lunch and walking",
               "timeStart": "",
@@ -75,7 +76,7 @@
             },
             {
               "id": "4b50c63b-c432-4a63-878c-8e7554f052d0",
-              "category": "POI",
+              "category": "Hotel",
               "title": "Google Maps Location",
               "activityTitle": "",
               "timeStart": "",
@@ -89,8 +90,8 @@
             },
             {
               "id": "3dac4fad-359e-43b0-8d2a-2073ce91e0b8",
-              "category": "POI",
-              "title": "San Francisco Marriott https:",
+              "category": "Hotel",
+              "title": "San Francisco Marriott",
               "activityTitle": "",
               "timeStart": "",
               "timeEnd": "",
@@ -117,7 +118,7 @@
             },
             {
               "id": "e94fc7d5-4ae1-4dd0-85e2-d288b2e54f44",
-              "category": "Trail",
+              "category": "Misc",
               "title": "Angels Landing Trail",
               "activityTitle": "",
               "timeStart": "",
@@ -131,7 +132,7 @@
             },
             {
               "id": "c27e638c-e3a7-43fc-911f-b7d9528fea70",
-              "category": "POI",
+              "category": "Hotel",
               "title": "San Francisco Marriott Marquis",
               "activityTitle": "",
               "timeStart": "",
@@ -538,7 +539,7 @@
       "title": "Seattle Summer 2026",
       "destination": "Seattle WA",
       "startDate": "2026-07-27",
-      "endDate": "2026-08-01",
+      "endDate": "2026-08-02",
       "coverColor": "#14b8a6",
       "days": [
         {
@@ -624,6 +625,11 @@
         {
           "label": "Day 6",
           "date": "2026-08-01",
+          "activities": []
+        },
+        {
+          "label": "Day 7",
+          "date": "2026-08-02",
           "activities": []
         }
       ]

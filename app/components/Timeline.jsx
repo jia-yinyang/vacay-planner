@@ -3,6 +3,7 @@
 import { useState, useRef } from "react";
 import { MapPinned, Plus } from "lucide-react";
 import ActivityPill from "./ActivityPill";
+import { formatTimeDisplay } from "../lib/categories";
 
 export default function Timeline({
   activities,
@@ -50,47 +51,91 @@ export default function Timeline({
 
   if (!activities || activities.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center text-center py-16 animate-fade-in">
-        <div className="w-16 h-16 rounded-2xl bg-surface flex items-center justify-center mb-4">
-          <MapPinned size={28} className="text-muted" />
-        </div>
-        <h3 className="text-lg font-semibold text-foreground mb-1">
-          No activities yet
+      <div className="flex-1 flex flex-col items-start justify-center py-12 px-8 rounded-lg bg-surface border border-border max-w-lg">
+        <MapPinned size={22} className="text-muted mb-3" />
+        <h3 className="font-display text-xl font-medium text-foreground mb-1">
+          No activities planned
         </h3>
-        <p className="text-sm text-muted mb-6 max-w-xs">
-          Start building your {dayLabel || "day"} by adding hotels, restaurants, trails,
-          or points of interest.
+        <p className="text-xs text-muted mb-5">
+          Add stays, dining, trails, or stops for {dayLabel || "this day"}.
         </p>
         <button
           onClick={onAddClick}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-white
-            bg-accent hover:bg-accent-hover transition-all hover:shadow-[0_4px_20px_rgba(99,102,241,0.3)]"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#0e0e0d]
+            bg-accent hover:bg-accent-hover active:scale-[0.99] transition-colors cursor-pointer"
         >
-          <Plus size={16} />
-          Add Activity
+          <Plus size={14} />
+          <span>Add Activity</span>
         </button>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col gap-2.5 stagger-children">
-      {activities.map((activity, idx) => (
-        <div
-          key={activity.id}
-          className={overIdx === idx ? "drag-over" : ""}
-        >
-          <ActivityPill
-            activity={activity}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onDragStart={(e) => handleDragStart(e, idx)}
-            onDragOver={(e) => handleDragOver(e, idx)}
-            onDrop={(e) => handleDrop(e, idx)}
-            onDragEnd={handleDragEnd}
-          />
-        </div>
-      ))}
+    <div className="flex-1 flex flex-col">
+      {activities.map((activity, idx) => {
+        const hasTime = Boolean(activity.timeStart);
+        const timeLabel = hasTime
+          ? formatTimeDisplay(activity.timeStart)
+          : "FLEXIBLE";
+        const timeEndLabel = activity.timeEnd
+          ? formatTimeDisplay(activity.timeEnd)
+          : "";
+
+        return (
+          <div
+            key={activity.id}
+            className={`relative flex items-stretch gap-4 ${
+              overIdx === idx ? "drag-over" : ""
+            }`}
+          >
+            {/* Left time column pinned to the timeline spine */}
+            <div className="w-20 sm:w-24 shrink-0 pt-3 text-right pr-1">
+              <div
+                className={`font-mono text-[11px] leading-tight ${
+                  hasTime ? "text-foreground/90" : "text-muted/75"
+                }`}
+              >
+                {timeLabel}
+              </div>
+              {timeEndLabel && (
+                <div className="font-mono text-[10px] text-muted/70 leading-tight mt-1">
+                  {timeEndLabel}
+                </div>
+              )}
+            </div>
+
+            {/* Vertical connecting spine + node */}
+            <div className="relative flex flex-col items-center shrink-0">
+              <div
+                aria-hidden="true"
+                className={`mt-4 w-1.5 h-1.5 rounded-full z-10 shrink-0 ${
+                  hasTime ? "bg-accent" : "bg-border-strong"
+                }`}
+              />
+              {idx < activities.length - 1 && (
+                <div
+                  aria-hidden="true"
+                  className="w-px flex-1 border-l border-border my-1"
+                />
+              )}
+            </div>
+
+            {/* Card slot */}
+            <div className="flex-1 min-w-0 pb-3">
+              <ActivityPill
+                activity={activity}
+                onEdit={onEdit}
+                onDelete={onDelete}
+                onDragStart={(e) => handleDragStart(e, idx)}
+                onDragOver={(e) => handleDragOver(e, idx)}
+                onDrop={(e) => handleDrop(e, idx)}
+                onDragEnd={handleDragEnd}
+              />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -1,48 +1,37 @@
 @import "tailwindcss";
 
-/* ─── Custom Theme ─────────────────────────────────────────── */
+/* ─── Design Tokens ────────────────────────────────────────── */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-hover: var(--surface-hover);
   --color-border: var(--border-color);
+  --color-border-strong: var(--border-strong);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --color-accent-text: var(--accent-text);
 
-  /* Pill category colors */
-  --color-pill-hotel: #dbeafe;
-  --color-pill-hotel-text: #1d4ed8;
-  --color-pill-hotel-border: #bfdbfe;
-
-  --color-pill-restaurant: #fef3c7;
-  --color-pill-restaurant-text: #b45309;
-  --color-pill-restaurant-border: #fde68a;
-
-  --color-pill-poi: #ffe4e6;
-  --color-pill-poi-text: #be123c;
-  --color-pill-poi-border: #fecdd3;
-
-  --color-pill-trail: #d1fae5;
-  --color-pill-trail-text: #047857;
-  --color-pill-trail-border: #a7f3d0;
-
-  --color-pill-misc: #f1f5f9;
-  --color-pill-misc-text: #334155;
-  --color-pill-misc-border: #e2e8f0;
+  --font-display: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 :root {
-  --background: #0f0f14;
-  --foreground: #eaeaf0;
-  --surface: #1a1a24;
-  --surface-hover: #22222f;
-  --border-color: #2a2a3a;
-  --muted: #6b6b80;
-  --accent: #3b82f6;
-  --accent-hover: #1d4ed8;
+  color-scheme: dark;
+  --background: #0e0e0d;
+  --foreground: #f4f1ea;
+  --surface: #161614;
+  --surface-hover: #1e1d1a;
+  --border-color: #292723;
+  --border-strong: #3b3832;
+  --muted: #9a958b;
+  --accent: #d97745;
+  --accent-hover: #c46535;
+  --accent-text: #e8956a;
+  accent-color: var(--accent);
+  scrollbar-color: #36332d transparent;
 }
 
 /* ─── Base ─────────────────────────────────────────────────── */
@@ -58,39 +47,37 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+/* Legacy scrollbar fallback when scrollbar-color is unsupported */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted);
+  }
 }
 
-/* ─── Animations ───────────────────────────────────────────── */
+/* ─── Purposeful Motion (Compositor-only, Reduced-Motion Safe) ── */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.98) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes slideRight {
-  from { opacity: 0; transform: translateX(-16px); }
+@keyframes slideDrawer {
+  from { opacity: 0; transform: translateX(16px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
@@ -100,47 +87,40 @@ body {
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes toast-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(16px) scale(0.95); }
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(8px); }
 }
 
-.animate-fade-in { animation: fadeIn 0.3s ease-out; }
-.animate-slide-up { animation: slideUp 0.4s ease-out; }
-.animate-scale-in { animation: scaleIn 0.3s ease-out; }
-.animate-slide-right { animation: slideRight 0.3s ease-out; }
-.animate-toast-in { animation: toast-in 0.3s ease-out forwards; }
-.animate-toast-out { animation: toast-out 0.2s ease-in forwards; }
-
-/* Staggered children */
-.stagger-children > * {
-  animation: slideUp 0.4s ease-out both;
+@media (prefers-reduced-motion: no-preference) {
+  .animate-fade-in { animation: fadeIn 0.16s ease-out; }
+  .animate-scale-in { animation: scaleIn 0.16s cubic-bezier(0.16, 1, 0.3, 1); }
+  .animate-slide-right { animation: slideDrawer 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+  .animate-toast-in { animation: toast-in 0.16s ease-out forwards; }
+  .animate-toast-out { animation: toast-out 0.14s ease-in forwards; }
 }
-.stagger-children > *:nth-child(1) { animation-delay: 0.0s; }
-.stagger-children > *:nth-child(2) { animation-delay: 0.05s; }
-.stagger-children > *:nth-child(3) { animation-delay: 0.1s; }
-.stagger-children > *:nth-child(4) { animation-delay: 0.15s; }
-.stagger-children > *:nth-child(5) { animation-delay: 0.2s; }
-.stagger-children > *:nth-child(6) { animation-delay: 0.25s; }
-.stagger-children > *:nth-child(7) { animation-delay: 0.3s; }
-.stagger-children > *:nth-child(8) { animation-delay: 0.35s; }
 
 /* Loading skeleton */
 .skeleton {
-  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-hover) 50%, var(--surface) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 8px;
+  background: var(--surface-hover);
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface) 25%, var(--surface-hover) 50%, var(--surface) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s infinite;
+  }
 }
 
 /* ─── Drag and Drop ────────────────────────────────────────── */
 .dragging {
-  opacity: 0.5;
-  transform: scale(0.98);
+  opacity: 0.45;
 }
 
 .drag-over {
@@ -169,28 +149,27 @@ body {
   }
 
   .pill-container {
-    border: 1px solid #e2e8f0 !important;
+    border: 1px solid #d6d3cd !important;
     background-color: #fff !important;
     box-shadow: none !important;
     margin-bottom: 8px;
-    padding: 10px 14px;
+    padding: 8px 12px;
   }
 
   .print-title {
     display: block !important;
     font-size: 18pt;
-    font-weight: 700;
+    font-weight: 600;
     margin-bottom: 4px;
   }
 
   .print-subtitle {
     display: block !important;
-    font-size: 11pt;
-    color: #666;
+    font-size: 10pt;
+    color: #555;
     margin-bottom: 16px;
   }
 
-  /* Force colors to print */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;

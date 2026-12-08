@@ -16,33 +16,38 @@ export function ToastProvider({ children }) {
       );
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 200);
+      }, 150);
     }, 2800);
   }, []);
 
   return (
     <ToastContext.Provider value={addToast}>
       {children}
-      <div className="toast-container">
-        {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`${
-              toast.leaving ? "animate-toast-out" : "animate-toast-in"
-            } flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium shadow-lg backdrop-blur-sm ${
-              toast.type === "success"
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                : toast.type === "error"
-                ? "bg-red-500/20 text-red-300 border border-red-500/30"
-                : "bg-blue-500/20 text-blue-300 border border-blue-500/30"
-            }`}
-          >
-            {toast.type === "success" && <span>✓</span>}
-            {toast.type === "error" && <span>✕</span>}
-            {toast.type === "info" && <span>ℹ</span>}
-            {toast.message}
-          </div>
-        ))}
+      <div className="toast-container" role="status" aria-live="polite">
+        {toasts.map((toast) => {
+          const dotColor =
+            toast.type === "error"
+              ? "#c47a8a"
+              : toast.type === "info"
+              ? "#d97745"
+              : "#6ca67c";
+
+          return (
+            <div
+              key={toast.id}
+              className={`${
+                toast.leaving ? "animate-toast-out" : "animate-toast-in"
+              } flex items-center gap-3 px-4 py-3 rounded-lg text-xs font-medium bg-surface text-foreground border border-border-strong shadow-lg`}
+            >
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: dotColor }}
+                aria-hidden="true"
+              />
+              <span>{toast.message}</span>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );
